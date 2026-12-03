@@ -28,7 +28,7 @@ header{background:#000;padding:14px max(5vw,16px);display:flex;align-items:cente
 .logo{display:flex;align-items:center;gap:10px;color:var(--or);font:600 22px Outfit,sans-serif;text-decoration:none}
 .logo svg{width:38px;height:30px}
 header nav{color:#fff;font:600 13px Inter,sans-serif;display:flex;gap:18px;flex-wrap:wrap}
-header nav b{color:var(--or)}
+header nav a{color:inherit;text-decoration:none}header nav a:hover,header nav a:focus-visible{color:var(--or)}header nav a[aria-current]{color:var(--or)}
 .hero{background:#000 linear-gradient(343deg,var(--or2) 0%,rgba(0,0,0,.7) 75%);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px) 120px}
 .hero .in{max-width:880px;margin:auto}
 .hero h1{font-size:clamp(32px,5vw,50px);color:var(--or);font-weight:600}
@@ -92,8 +92,8 @@ dt{color:var(--mut)}dd{margin:0;font-weight:600}
 <body>
 <div class="top"><span>☎ +45 6012 2222</span><span>✉ kontakt@rs-service.nu</span></div>
  <header>
-  <a class="logo" href="#"><svg viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M10 9h22l4 5h5v4h4v-4M10 9v4H6v6H2M10 9V5h12M41 26v-8M6 19v6h4l4 6h20l7-5"/><path d="M26 11l-6 9h6l-3 7" stroke-width="2.8"/></svg>Rs - Service</a>
-  <nav><span>FORSIDE</span><span>LÅNEBIL</span><span>VI TILBYDER</span><b>BOOK TID</b></nav>
+  <a class="logo" href="https://www.rs-service.nu/"><svg viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M10 9h22l4 5h5v4h4v-4M10 9v4H6v6H2M10 9V5h12M41 26v-8M6 19v6h4l4 6h20l7-5"/><path d="M26 11l-6 9h6l-3 7" stroke-width="2.8"/></svg>Rs - Service</a>
+  <nav><a href="https://www.rs-service.nu/">FORSIDE</a><a href="https://www.rs-service.nu/om-rs-service/#laanebil">LÅNEBIL</a><a href="https://www.rs-service.nu/service/">VI TILBYDER</a><a href="#" aria-current="page" onclick="scrollTo({top:0,behavior:'smooth'});return false">BOOK TID</a></nav>
 </header>
 <section class="hero"><div class="in">
   <h1>Book tid på værkstedet</h1>
