@@ -53,6 +53,7 @@ Kunden giver samtykke i appen, og tidspunktet gemmes (`customers.consent_at`). R
 ## Adresse og åbning for kunder
 
 - Booking: https://rs-service-dk.github.io/rs-booking/apps/booking/
+- Værksted: https://rs-service-dk.github.io/rs-booking/apps/vaerksted/ (mekanikere: brugernavn `værksted`; Dannie: sin mail)
 - Indtil åbning viser siden "Online booking åbner 1. januar", og databasen afviser bookinger.
 - Dannie og Michael tester via et testlink med en hemmelig kode (`?test=…`). Koden står ikke i repoet.
   Bookinger lavet med testlinket markeres `is_test`.
