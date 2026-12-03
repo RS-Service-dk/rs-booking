@@ -58,5 +58,12 @@ Kunden giver samtykke i appen, og tidspunktet gemmes (`customers.consent_at`). R
 - Dannie og Michael tester via et testlink med en hemmelig kode (`?test=…`). Koden står ikke i repoet.
   Bookinger lavet med testlinket markeres `is_test`.
 - Ny testkode: `update public.settings set test_code_hash = extensions.crypt('NY-KODE', extensions.gen_salt('bf')) where id = 1;`
-- Før åbning: `delete from public.jobs where is_test;`
+- Før åbning – slet alle testbookinger og de fiktive kunder/biler:
+  ```sql
+  delete from public.job_parts where job_id in (select id from public.jobs where is_test);
+  delete from public.job_time  where job_id in (select id from public.jobs where is_test);
+  delete from public.jobs where is_test;
+  delete from public.vehicles  v where not exists (select 1 from public.jobs j where j.vehicle_id = v.id);
+  delete from public.customers c where not exists (select 1 from public.jobs j where j.customer_id = c.id);
+  ```
 - Åbn for kunderne: `update public.settings set booking_open = true where id = 1;`
