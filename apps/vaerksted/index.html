@@ -134,6 +134,17 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mut)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:4px;vertical-align:-1px}
 @media(max-width:600px){.logo small{display:none}.logo{font-size:18px}#run .btn{padding:6px 10px!important}.cvbar h2{font-size:18px}.cv{grid-template-columns:30px repeat(var(--n),minmax(0,1fr));gap:4px}.cv.week .blk.narrow .bx:not(.bp){display:none}.cv.week .blk.narrow{padding:3px 2px}.cv.week .blk.narrow .bp{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px}.cv.week .blk{padding:2px 3px}.cv.week .blk .bp{font-size:10px;letter-spacing:0}.cv.week .blk .bt{font-size:10px}}
+/* Mekaniker-kolonner, pauser, dagens opgaver */
+.wh{text-align:center;padding:8px 4px;border-radius:12px;background:#000;color:#fff;font:700 14px Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wh small{display:block;font:600 11px Inter,sans-serif;color:var(--or)}
+.wh.none{background:var(--card);color:var(--mut);border:1px dashed var(--line)}
+.brk{position:absolute;left:0;right:0;z-index:1;background:repeating-linear-gradient(45deg,transparent 0 6px,color-mix(in srgb,var(--mut) 18%,transparent) 6px 12px);border-top:1px solid var(--line);border-bottom:1px solid var(--line);font:700 10px Inter,sans-serif;color:var(--mut);display:flex;align-items:center;justify-content:center;letter-spacing:.06em}
+.blk .bw{font:700 11px Inter,sans-serif;color:var(--ink);opacity:.75}
+.tsec{margin-bottom:18px}
+.tsec>h2{font-size:20px;display:flex;align-items:baseline;gap:10px;margin:0 0 8px}
+.tsec>h2 small{font:600 13px "Open Sans",sans-serif;color:var(--mut)}
+.tjob{display:grid;gap:6px;margin-bottom:10px}
+.tjob .row .btn{flex:1}
 /* Tilføjet til den rigtige version */
 .ov{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
 .ov[hidden]{display:none}
@@ -165,7 +176,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 <header>
   <div class="bar"><span class="logo">Rs - Service<small>VÆRKSTED</small></span><span id="run" style="margin-left:auto"></span><button class="tab" id="who" style="padding:8px 6px"></button></div>
   <nav class="tabs" role="tablist" hidden>
-    <button class="tab" role="tab" data-v="cal" aria-selected="true">Kalender</button>
+    <button class="tab" role="tab" data-v="cal" aria-selected="true" id="tcal" hidden>Kalender</button>
+    <button class="tab" role="tab" data-v="today" aria-selected="false" id="ttoday" hidden>Dagens opgaver</button>
     <button class="tab" role="tab" data-v="new" aria-selected="false" id="tnew" hidden>Nye bookinger <b id="ncount" hidden></b></button>
     <button class="tab" role="tab" data-v="shop" aria-selected="false">På værkstedet</button>
     <button class="tab" role="tab" data-v="admin" aria-selected="false" id="tadmin" hidden>Indstillinger</button>
@@ -241,10 +253,10 @@ const patch = (p, b) => api('PATCH', p, b, 'return=minimal');
 function loggedOut(){ saveSes(null); ME = null; closeAll(); render(); }
 
 // ---------- Data ----------
-let ME = null, W = [], JOBS = new Map(), SVC = [], SHIFTS = [], TT = [], CLOSED = [], CLOSED_ALL = [], SET = {open_hours:{}, capacity:2};
+let ME = null, W = [], JOBS = new Map(), SVC = [], SHIFTS = [], TT = [], CLOSED = [], CLOSED_ALL = [], SET = {open_hours:{}, capacity:2, breaks:[]};
 let V = 'cal', sel = iso(new Date().getDay() % 6 ? new Date() : addD(monday(new Date()), 7)), wk = monday(new Date(sel + 'T12:00')), open = null, EMAIL = {};
 const boss = () => ME?.role === 'owner';
-const JSEL = 'id,starts_at,minutes,status,source,services,km,customer_message,new_tires,tire_size,loan_car,mechanic_notes,is_test,customer_id,customers(name,phone),vehicles(id,plate,make_model,year,fuel),job_parts(id,name,qty,unit_price),job_time(id,worker_id,started_at,ended_at)';
+const JSEL = 'id,starts_at,minutes,status,worker_id,source,services,km,customer_message,new_tires,tire_size,loan_car,mechanic_notes,is_test,customer_id,customers(name,phone),vehicles(id,plate,make_model,year,fuel),job_parts(id,name,qty,unit_price),job_time(id,worker_id,started_at,ended_at)';
 const wName = id => W.find(w => w.id === id)?.name || '?';
 const activeW = () => W.filter(w => w.active);
 const jobMs = j => (j.job_time || []).reduce((a, l) => a + ms(l.started_at, l.ended_at), 0);
@@ -266,7 +278,7 @@ async function load(){
     open ? get(`/jobs?select=${JSEL}&id=eq.${open}`) : [],
     SVC.length ? null : get('/services?select=name,minutes&active=eq.true&order=sort').then(r => SVC = r),
     get(`/closed_days?select=label,from_date,to_date&to_date=gte.${iso(wk)}&from_date=lte.${iso(addD(wk, 6))}`).then(r => CLOSED_ALL = r),
-    get('/settings?select=open_hours,capacity').then(r => { if (r[0]) SET = r[0]; })
+    get('/settings?select=open_hours,capacity,breaks').then(r => { if (r[0]) SET = r[0]; })
   ];
   const [a, b, w, sh, jt, c, o] = await Promise.all(qs);
   JOBS = new Map(); for (const j of [...a, ...b, ...c, ...o]) JOBS.set(j.id, j);
@@ -284,7 +296,7 @@ function card(j){
   return `<button class="job" data-j="${j.id}" style="--c:${s[2]}">
   <div class="t">${hm(d)}<small>${Math.round(j.minutes/6)/10} t</small></div>
   <div><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span>${j.is_test ? '<span class="test">TEST</span>' : ''}<span class="pill" style="--c:${s[2]}">${s[1]}</span></div>
-  <div class="who">${esc(c.name)} · ${esc(c.phone)}${j.source === 'app' ? ' · booket i app' : ''}${run.length ? ' · ⏱ ' + esc(run.join(', ')) : ''}</div>
+  <div class="who">${j.worker_id ? `<b>${esc(wName(j.worker_id))}</b> · ` : (j.status === 'ny' ? '' : '<b>Ikke fordelt</b> · ')}${esc(c.name)} · ${esc(c.phone)}${j.source === 'app' ? ' · booket i app' : ''}${run.length ? ' · ⏱ ' + esc(run.join(', ')) : ''}</div>
   <div class="chips">${(j.services || []).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil</span>' : ''}</div></div></button>`;
 }
 // ---------- Kalender (tidsplan) ----------
@@ -294,11 +306,18 @@ const isoWeek = d0 => { const d = addD(d0, 3); const y = new Date(d.getFullYear(
 const openOf = k => { const d = new Date(k + 'T12:00'), h = SET.open_hours?.[String(((d.getDay()+6)%7)+1)]; return h ? h.map(t => { const [a, b] = t.split(':'); return +a + (+b)/60; }) : null; };
 const closedOf = k => CLOSED_ALL.find(c => c.from_date <= k && c.to_date >= k);
 const jobsOn = k => [...JOBS.values()].filter(j => j.status !== 'annulleret' && jobDay(j) === k).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+// Sluttid inkl. pauser (samme regel som i databasen)
+const brH = () => (SET.breaks || []).map(b => b.map(t => { const [x, y] = t.split(':'); return +x + (+y)/60; })).sort((p, q) => p[0] - q[0]);
+function endOf(j){
+  const d = new Date(j.starts_at), s0 = toH(d); let e = s0 + j.minutes / 60;
+  for (const [a, b] of brH()) if (a >= s0 && a < e) e += b - a;
+  return new Date(+d + (e - s0) * 36e5);
+}
 function lanes(list){
   const res = {}; let group = [], gEnd = -1, ends = [];
   const flush = () => { const n = Math.max(1, ...group.map(g => res[g.id][0] + 1)); group.forEach(g => res[g.id][1] = n); group = []; ends = []; };
   for (const j of list){
-    const s0 = +new Date(j.starts_at), e0 = s0 + j.minutes * 6e4;
+    const s0 = +new Date(j.starts_at), e0 = +endOf(j);
     if (group.length && s0 >= gEnd) flush();
     let l = ends.findIndex(x => x <= s0); if (l < 0){ l = ends.length; ends.push(e0); } else ends[l] = e0;
     res[j.id] = [l, 1]; group.push(j); gEnd = Math.max(gEnd, e0);
@@ -308,44 +327,58 @@ function lanes(list){
 }
 function dayLoad(k){
   const o = openOf(k); if (!o || closedOf(k)) return null;
-  const booked = jobsOn(k).reduce((a, j) => a + j.minutes, 0), cap = (o[1] - o[0]) * 60 * (SET.capacity || 2);
+  const br = brH().reduce((a, [x, y]) => a + (y - x), 0);
+  const booked = jobsOn(k).reduce((a, j) => a + j.minutes, 0), cap = (o[1] - o[0] - br) * 60 * (SET.capacity || 2);
   return {booked, pct: cap ? booked / cap : 0};
 }
-function column(k, from, to, px, compact){
-  const list = jobsOn(k), L = lanes(list), cl = closedOf(k), o = openOf(k), today = k === iso(new Date());
+// Kolonner i dagsvisning: én pr. medarbejder (+ "Ikke fordelt" hvis der er nogen)
+function dayCols(k){
+  const list = jobsOn(k), ids = new Set(W.filter(w => w.active).map(w => w.id));
+  list.forEach(j => j.worker_id && ids.add(j.worker_id));
+  const cols = W.filter(w => ids.has(w.id)).map(w => ({id:w.id, name:w.name, jobs:list.filter(j => j.worker_id === w.id)}));
+  const none = list.filter(j => !j.worker_id || !ids.has(j.worker_id));
+  if (none.length) cols.push({id:0, name:'Ikke fordelt', jobs:none});
+  return cols;
+}
+function column(k, list, from, to, px, compact, showW){
+  const L = lanes(list), cl = closedOf(k), o = openOf(k), today = k === iso(new Date());
   let h = `<div class="col${today ? ' today' : ''}" style="height:${(to - from) * px}px">`;
   for (let x = Math.ceil(from * 2) / 2; x < to; x += .5) h += `<div class="hl${x % 1 ? ' half' : ''}" style="top:${(x - from) * px}px"></div>`;
   if (cl || !o) h += `<div class="closed">${cl ? esc(cl.label) : 'Lukket'}</div>`;
+  else for (const [a, b] of brH()) if (b > from && a < to) h += `<div class="brk" style="top:${(a - from) * px}px;height:${(b - a) * px}px">${(b - a) * px >= 14 ? 'PAUSE' : ''}</div>`;
   if (today){ const n = toH(new Date()); if (n > from && n < to) h += `<div class="now" style="top:${(n - from) * px}px"></div>`; }
   for (const j of list){
-    const d = new Date(j.starts_at), e = new Date(+d + j.minutes * 6e4), [ln, nl] = L[j.id], s = stOf(j.status);
-    const top = (toH(d) - from) * px, ht = Math.max(compact ? 24 : 30, j.minutes / 60 * px - 2);
+    const d = new Date(j.starts_at), e = endOf(j), [ln, nl] = L[j.id], s = stOf(j.status);
+    const top = (toH(d) - from) * px, ht = Math.max(compact ? 24 : 30, (e - d) / 36e5 * px - 2);
     const run = (j.job_time || []).filter(l => !l.ended_at).map(l => wName(l.worker_id));
-    const v = j.vehicles || {}, c = j.customers || {};
+    const v = j.vehicles || {}, c = j.customers || {}, wn = j.worker_id ? wName(j.worker_id) : '';
     const lines = compact
-      ? `<span class="bx bt">${hm(d)}</span><span class="bx bp">${esc(v.plate || '—')}</span>${ht > 50 ? `<span class="bx">${esc((j.services || [])[0] || '')}</span>` : ''}`
+      ? `<span class="bx bt">${hm(d)}${showW && wn ? ` <span class="bw">${esc(wn)}</span>` : ''}</span><span class="bx bp">${esc(v.plate || '—')}</span>${ht > 50 ? `<span class="bx">${esc((j.services || [])[0] || '')}</span>` : ''}`
       : `<span class="bx"><span class="bt">${hm(d)}–${hm(e)}</span> · <span class="bp">${esc(v.plate || '—')}</span>${j.is_test ? ' <span class="test">TEST</span>' : ''} · ${esc(s[1])}</span>
          <span class="bx"><b>${esc((j.services || []).join(', '))}</b>${j.new_tires ? ' · nye dæk' : ''}${j.loan_car ? ' · lånebil' : ''}</span>
          <span class="bx">${esc(v.make_model || '')}${v.make_model ? ' · ' : ''}${esc(c.name || '')}</span>
          ${run.length ? `<span class="bx run">⏱ ${esc(run.join(', '))}</span>` : ''}`;
-    h += `<button class="blk${j.status === 'ny' ? ' ny' : ''}${compact && nl > 1 ? ' narrow' : ''}" data-j="${j.id}" style="--c:${s[2]};top:${top}px;height:${ht}px;left:calc(${ln / nl * 100}% + 3px);width:calc(${100 / nl}% - 6px)" aria-label="${esc(hm(d) + ' ' + (v.plate || '') + ' ' + s[1])}">${compact && run.length ? '<span class="run" style="float:right">⏱</span>' : ''}${lines}</button>`;
+    h += `<button class="blk${j.status === 'ny' ? ' ny' : ''}${compact && nl > 1 ? ' narrow' : ''}" data-j="${j.id}" style="--c:${s[2]};top:${top}px;height:${ht}px;left:calc(${ln / nl * 100}% + 3px);width:calc(${100 / nl}% - 6px)" aria-label="${esc(hm(d) + ' ' + (v.plate || '') + ' ' + s[1] + (wn ? ' ' + wn : ''))}">${compact && run.length ? '<span class="run" style="float:right">⏱</span>' : ''}${lines}</button>`;
   }
   return h + '</div>';
 }
 function range(keys){
   let from = 24, to = 0;
   for (const k of keys){ const o = openOf(k); if (o){ from = Math.min(from, o[0]); to = Math.max(to, o[1]); }
-    for (const j of jobsOn(k)){ const d = new Date(j.starts_at); from = Math.min(from, Math.floor(toH(d))); to = Math.max(to, Math.ceil(toH(d) + j.minutes / 60)); } }
+    for (const j of jobsOn(k)){ from = Math.min(from, Math.floor(toH(new Date(j.starts_at)))); to = Math.max(to, Math.ceil(toH(endOf(j)))); } }
   if (from >= to){ from = 8; to = 16; }
   return [from, to];
 }
 function vCal(){
   const ds = [0,1,2,3,4].map(i => iso(addD(wk, i)));
   const keys = CV === 'uge' ? ds : [sel], [from, to] = range(keys);
-  const px = CV === 'uge' ? 56 : 76, compact = CV === 'uge';
+  const cols = CV === 'uge' ? ds.map(k => ({k, jobs:jobsOn(k)})) : dayCols(sel).map(c => ({...c, k:sel}));
+  const narrow = (window.innerWidth || 1000) < 700;
+  const px = CV === 'uge' ? 56 : 76, compact = CV === 'uge' || (narrow && cols.length > 2);
   const hours = []; for (let x = Math.ceil(from); x < to; x++) hours.push(x);
   const all = keys.flatMap(jobsOn);
   const nNy = all.filter(j => j.status === 'ny').length, nRun = all.filter(j => (j.job_time || []).some(l => !l.ended_at)).length;
+  const nNone = all.filter(j => !j.worker_id && j.status !== 'ny').length;
   const isNow = CV === 'uge' ? iso(wk) === iso(monday(new Date())) : sel === iso(new Date());
   const head = d => { const dd = new Date(d + 'T12:00'), ld = dayLoad(d);
     return `<button class="dayh${d === iso(new Date()) ? ' today' : ''}" data-dd="${d}" ${CV === 'dag' ? 'aria-pressed="' + (d === sel) + '"' : ''}><small>${DOW[dd.getDay()]}</small><b>${dd.getDate()}</b>${ld ? `<div class="load" title="${Math.round(ld.pct * 100)} % booket"><i class="${ld.pct > 1 ? 'full' : ''}" style="width:${Math.min(100, ld.pct * 100)}%"></i></div>` : '<div class="load" style="opacity:0"></div>'}</button>`; };
@@ -353,13 +386,32 @@ function vCal(){
   return `<div class="cvbar"><button class="nav" id="pw" aria-label="Forrige">‹</button><h2>${title}</h2>
      ${isNow ? '' : '<button class="today-btn" id="tday">I dag</button>'}<button class="nav" id="nw" aria-label="Næste">›</button>
      <div class="seg" role="group" aria-label="Visning"><button data-cv="dag" aria-pressed="${CV === 'dag'}">Dag</button><button data-cv="uge" aria-pressed="${CV === 'uge'}">Uge</button></div></div>
-   <div class="sum"><span><b>${all.length}</b> bil${all.length === 1 ? '' : 'er'}</span><span><b>${dur(all.reduce((a, j) => a + j.minutes, 0) * 6e4)}</b> t booket</span>${nNy ? `<span><b>${nNy}</b> ny${nNy > 1 ? 'e' : ''} booking${nNy > 1 ? 'er' : ''}</span>` : ''}${nRun ? `<span><b>${nRun}</b> i gang nu</span>` : ''}</div>
-   <div class="cv" style="--n:${CV === 'uge' ? 5 : 5};margin-bottom:8px"><span></span>${ds.map(head).join('')}</div>
-   <div class="cv${compact ? ' week' : ''}" style="--n:${keys.length}">
+   <div class="sum"><span><b>${all.length}</b> bil${all.length === 1 ? '' : 'er'}</span><span><b>${dur(all.reduce((a, j) => a + j.minutes, 0) * 6e4)}</b> t booket</span>${nNy ? `<span><b>${nNy}</b> ny${nNy > 1 ? 'e' : ''} booking${nNy > 1 ? 'er' : ''}</span>` : ''}${nNone ? `<span><b>${nNone}</b> ikke fordelt</span>` : ''}${nRun ? `<span><b>${nRun}</b> i gang nu</span>` : ''}</div>
+   <div class="cv" style="--n:5;margin-bottom:8px"><span></span>${ds.map(head).join('')}</div>
+   ${CV === 'dag' ? `<div class="cv" style="--n:${cols.length};margin-bottom:6px"><span></span>${cols.map(c => `<div class="wh${c.id ? '' : ' none'}" title="${esc(c.name)}">${esc(c.name)}<small>${c.jobs.length} opg.</small></div>`).join('')}</div>` : ''}
+   <div class="cv${compact ? ' week' : ''}" style="--n:${cols.length}">
      <div class="hcol" style="height:${(to - from) * px}px">${hours.map(x => `<span style="top:${(x - from) * px}px">${String(x).padStart(2, '0')}</span>`).join('')}</div>
-     ${keys.map(k => column(k, from, to, px, compact)).join('')}
+     ${cols.map(c => column(c.k, c.jobs, from, to, px, compact, CV === 'uge')).join('')}
    </div>
    <div class="legend">${ST.filter(x => x[0] !== 'annulleret' && (boss() || x[0] !== 'ny')).map(x => `<span><i style="--c:${x[2]}"></i>${x[1]}</span>`).join('')}</div>`;
+}
+// ---------- Dagens opgaver (mekanikere) ----------
+function vToday(){
+  const k = iso(new Date());
+  const mine = j => jobDay(j) === k || MECH_ST.includes(j.status);
+  const list = [...JOBS.values()].filter(j => mine(j) && !['ny','annulleret','afsluttet'].includes(j.status)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const done = [...JOBS.values()].filter(j => jobDay(j) === k && j.status === 'afsluttet');
+  const sec = (w, jobs) => {
+    const o = w && onShift(w.id), r = w && runningOf(w.id);
+    return `<section class="tsec"><h2>${esc(w ? w.name : 'Ikke fordelt')} <small>${w ? (o ? 'mødt ind ' + hm(o.started_at) : 'ikke mødt ind') + (r ? ' · ⏱ kører' : '') : 'skal fordeles af Dannie'}</small></h2>
+      ${jobs.length ? jobs.map(j => { const myRun = (j.job_time || []).find(l => !l.ended_at && l.worker_id === j.worker_id);
+        return `<div class="tjob">${card(j)}${w && (myRun || j.status !== 'klar') ? `<div class="row">${myRun ? `<button class="btn dark" data-stop="${w.id}">■ Stop tid · ${dur(ms(myRun.started_at))}</button>` : `<button class="btn" data-start="${j.id}">▶ Start tid</button>`}</div>` : ''}</div>`; }).join('')
+        : '<div class="empty" style="padding:16px">Ingen opgaver i dag.</div>'}</section>`;
+  };
+  const ws = W.filter(w => w.active || list.some(j => j.worker_id === w.id));
+  return `<h2 style="font-size:22px;margin:4px 0 4px">Dagens opgaver</h2><p class="who" style="margin:0 0 14px">${dayLabel(new Date())} · ${list.length} bil${list.length === 1 ? '' : 'er'}${done.length ? ` · ${done.length} afsluttet` : ''}</p>
+    ${ws.map(w => sec(w, list.filter(j => j.worker_id === w.id))).join('')}
+    ${list.some(j => !j.worker_id) ? sec(null, list.filter(j => !j.worker_id)) : ''}`;
 }
 function vList(l, empty, title){
   return `<h2 style="font-size:22px;margin:4px 0 12px">${title}</h2><div class="list">${l.length ? l.map(j => `<div><div class="who" style="margin:0 0 4px 4px">${dayLabel(new Date(j.starts_at))}</div>${card(j)}</div>`).join('') : `<div class="empty">${empty}</div>`}</div>`;
@@ -385,6 +437,10 @@ function vAdmin(){
    <div class="grid2"><div><label for="hf">Fra</label><input id="hf" type="date" value="${f}"></div><div><label for="ht">Til og med</label><input id="ht" type="date" value="${t}"></div></div>
    <div class="row" style="margin-top:10px"><button class="btn dark" id="hshow">Vis timer</button><button class="btn" id="hcsv">Hent regneark</button></div>
    <div id="hout"></div></div>
+  <div class="box" style="margin-bottom:14px"><h3>Pauser (kan ikke bookes)</h3>
+   <table class="parts">${(SET.breaks || []).map((b, i) => `<tr><td>${esc(b[0])}–${esc(b[1])}</td><td><button data-delb="${i}" aria-label="Fjern pause">✕</button></td></tr>`).join('') || '<tr><td class="who">Ingen pauser</td></tr>'}</table>
+   <div class="addp" style="grid-template-columns:1fr 1fr auto"><input id="bf" type="time" step="300" aria-label="Pause fra"><input id="bt" type="time" step="300" aria-label="Pause til"><button class="btn dark" id="badd">Tilføj</button></div>
+   <p class="who" style="margin:8px 0 0">En opgave der går hen over en pause, bliver forlænget med pausens længde.</p></div>
   <div class="box" style="margin-bottom:14px"><h3>Lukkedage (kan ikke bookes)</h3>
    <div id="cdays"><p class="who">Henter…</p></div>
    <div class="grid2"><div><label for="cl1">Fra</label><input id="cl1" type="date"></div><div><label for="cl2">Til og med</label><input id="cl2" type="date"></div></div>
@@ -403,16 +459,18 @@ function hdr(){
   $('run').innerHTML = ME && n ? `<button class="btn" data-v2="shop" style="padding:6px 12px;min-height:36px;font-size:12px">⏱ ${n} kører</button>` : '';
   $('who').textContent = SES ? (ME?.name || '') + ' · Log ud' : '';
   document.querySelector('.tabs').hidden = !ME;
-  $('tnew').hidden = $('tadmin').hidden = document.querySelector('.fab').hidden = !boss();
+  $('tnew').hidden = $('tadmin').hidden = $('tcal').hidden = document.querySelector('.fab').hidden = !boss();
+  $('ttoday').hidden = !ME || boss();
   const nn = [...JOBS.values()].filter(j => j.status === 'ny').length; $('ncount').textContent = nn; $('ncount').hidden = !nn;
 }
 function render(){
   hdr();
   if (!SES){ $('main').innerHTML = vLogin(); return; }
   if (!ME){ $('main').innerHTML = `<div class="login"><div class="box"><h2>Ikke sat op endnu</h2><p>Din bruger er logget ind, men er ikke tilknyttet værkstedet. Kontakt Michael.</p></div></div>`; return; }
-  if (!boss() && ['new','admin'].includes(V)) V = 'cal';
+  if (!boss() && ['cal','new','admin'].includes(V)) V = 'today';
+  if (boss() && V === 'today') V = 'cal';
   document.querySelectorAll('.tab[data-v]').forEach(t => t.setAttribute('aria-selected', t.dataset.v === V));
-  $('main').innerHTML = V === 'cal' ? vCal() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
+  $('main').innerHTML = V === 'today' ? vToday() : V === 'cal' ? vCal() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
   if (V === 'admin') loadClosed();
 }
 async function loadClosed(){
@@ -426,16 +484,18 @@ function sheet(j){
   open = j.id; const s = stOf(j.status), v = j.vehicles || {}, c = j.customers || {}, d = new Date(j.starts_at);
   const parts = j.job_parts || [], tot = parts.reduce((a, p) => a + p.qty * p.unit_price, 0), log = j.job_time || [];
   const sts = boss() ? ST.filter(x => x[0] !== 'annulleret') : ST.filter(x => MECH_ST.includes(x[0]) || x[0] === j.status);
-  const canStamp = !['ny','annulleret','afsluttet'].includes(j.status);
+  const canStamp = !['ny','annulleret','afsluttet'].includes(j.status) && j.worker_id;
+  const wSel = id => `<select id="${id}"><option value="">Vælg mekaniker…</option>${W.filter(w => w.active || w.id === j.worker_id).map(w => `<option value="${w.id}" ${w.id === j.worker_id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>`;
   const mail = EMAIL[j.customer_id];
   $('panel').innerHTML = `<div class="phead"><h2>Arbejdskort #${j.id}${j.is_test ? ' <span class="test">TEST</span>' : ''}</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
   <div class="pbody">
    <div class="box"><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span></div>
      <div class="who" style="margin-top:6px">${dayLabel(d)} kl. ${hm(d)} · ca. ${Math.round(j.minutes/6)/10} t</div></div>
-   ${j.status === 'ny' && boss() ? `<div class="box" style="border:2px solid var(--or)"><h3>Ny booking fra appen</h3><p style="margin:0 0 10px">Tjek at tiden passer, og bekræft den. Mekanikerne kan først se bilen, når den er bekræftet.</p>
+   ${j.status === 'ny' && boss() ? `<div class="box" style="border:2px solid var(--or)"><h3>Ny booking fra appen</h3><p style="margin:0 0 10px">Tjek at tiden passer, vælg hvem der skal lave den, og bekræft. Mekanikerne kan først se bilen, når den er bekræftet.</p><label for="cw">Mekaniker</label>${wSel('cw')}<div style="height:10px"></div>
      <div class="row"><button class="btn" id="confirm">Bekræft booking</button><button class="btn ghost" id="cancel">Afvis</button></div></div>` : ''}
    <div class="box"><h3>Status</h3><div class="sts">${sts.map(x => `<button class="st" data-s="${x[0]}" style="--c:${x[2]}" aria-pressed="${x[0] === j.status}" ${!boss() && !MECH_ST.includes(x[0]) ? 'disabled' : ''}>${x[1]}</button>`).join('')}</div>
      ${boss() && mail && ['bekraeftet','klar'].includes(j.status) ? `<p style="margin:10px 0 0"><a href="${mailto(j, mail)}">✉ Skriv mail til kunden</a> <span class="who">(${j.status === 'klar' ? 'bilen er klar' : 'tiden er bekræftet'})</span></p>` : ''}</div>
+   ${j.status !== 'ny' ? `<div class="box"><h3>Mekaniker</h3>${boss() ? wSel('aw') : `<p style="margin:0;font-weight:700">${j.worker_id ? esc(wName(j.worker_id)) : 'Ikke fordelt endnu – spørg Dannie'}</p>`}</div>` : ''}
    <div class="box"><h3>Kunde</h3><dl><dt>Navn</dt><dd>${esc(c.name)}</dd><dt>Telefon</dt><dd><a href="tel:${esc(String(c.phone || '').replace(/\s/g,''))}">${esc(c.phone)}</a></dd>
      ${boss() ? `<dt>E-mail</dt><dd>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : mail === null ? '—' : 'Henter…'}</dd>` : ''}<dt>Booket via</dt><dd>${j.source === 'app' ? 'Booking-appen' : 'Telefon / manuelt'}</dd></dl></div>
    <div class="box"><h3>Bil</h3><dl><dt>Nummerplade</dt><dd>${esc(v.plate || '—')}</dd></dl>
@@ -445,7 +505,7 @@ function sheet(j){
      ${j.customer_message ? `<p style="margin:0"><b>Kundens besked:</b> ${esc(j.customer_message)}</p>` : ''}
      <label for="notes">Mekanikerens noter <span class="saved" id="nsaved"></span></label><textarea id="notes" rows="4" placeholder="Hvad blev fundet og lavet?">${esc(j.mechanic_notes || '')}</textarea></div>
    <div class="box"><h3>Tidsstempling · i alt ${dur(jobMs(j))} t</h3>
-     ${canStamp ? `<button class="btn" id="tstart" style="width:100%">▶ Start tid på denne bil</button>` : `<p class="who" style="margin:0">${j.status === 'ny' ? 'Bookingen skal bekræftes, før der kan stemples tid.' : 'Opgaven er afsluttet.'}</p>`}
+     ${canStamp ? `<button class="btn" id="tstart" style="width:100%">▶ Start tid – ${esc(wName(j.worker_id))}</button>` : `<p class="who" style="margin:0">${j.status === 'ny' ? 'Bookingen skal bekræftes, før der kan stemples tid.' : ['annulleret','afsluttet'].includes(j.status) ? 'Opgaven er afsluttet.' : 'Opgaven skal fordeles til en mekaniker, før der kan stemples tid.'}</p>`}
      ${log.length ? `<table class="parts" style="margin-top:10px">${log.map(l => { const s0 = new Date(l.started_at); return `<tr><td>${esc(wName(l.worker_id))}</td><td>${s0.getDate()}/${s0.getMonth()+1} ${hm(s0)}–${l.ended_at ? hm(l.ended_at) : 'nu'}</td><td class="n">${dur(ms(l.started_at, l.ended_at))}</td><td>${l.ended_at ? '' : `<button class="btn dark" data-stop="${l.worker_id}" style="padding:6px 12px;min-height:34px;font-size:12px">Stop</button>`}</td></tr>`; }).join('')}</table>` : ''}</div>
    <div class="box"><h3>Dele</h3>
      ${parts.length ? `<table class="parts">${parts.map(p => `<tr><td>${esc(p.name)}</td><td class="n">${kr(p.qty)} stk</td><td class="n">${kr(p.qty * p.unit_price)} kr</td><td><button data-dp="${p.id}" aria-label="Fjern">✕</button></td></tr>`).join('')}<tr><td colspan="2"><b>I alt dele</b></td><td class="n"><b>${kr(tot)} kr</b></td><td></td></tr></table>` : '<p class="who" style="margin:0">Ingen dele endnu.</p>'}
@@ -476,6 +536,7 @@ function sheetNew(){
    <label for="nem">E-mail (valgfri)</label><input id="nem" type="email" autocomplete="off">
    <label>Ydelser</label><div class="svcpick" id="nsv">${SVC.map(s => `<button data-sv="${esc(s.name)}" data-min="${s.minutes}" aria-pressed="false">${esc(s.name)}</button>`).join('')}</div>
    <label for="nmin">Varighed (minutter)</label><input id="nmin" inputmode="numeric" value="60">
+   <label for="nwk">Mekaniker</label><select id="nwk"><option value="">Ikke fordelt endnu</option>${W.filter(w => w.active).map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select>
    <label for="nm">Beskrivelse</label><textarea id="nm" rows="2" placeholder="Hvad har kunden sagt?"></textarea>
    <p class="err" id="nerr"></p>
    <button class="btn" id="nsave" style="width:100%">Opret opgave</button></div></div>`;
@@ -566,14 +627,16 @@ document.addEventListener('click', async e => {
     if (t.id === 'cl' || t.id === 'sheet'){ closeAll(); render(); return; }
     if (q('[data-in]')){ pinOpen({mode:'in', worker:+q('[data-in]').dataset.in}); return; }
     if (q('[data-out]')){ pinOpen({mode:'out', worker:+q('[data-out]').dataset.out}); return; }
-    if (t.id === 'tstart'){ pinOpen({mode:'job_start', job:open}); return; }
+    if (t.id === 'tstart'){ const j = cur(); if (!j.worker_id){ toast('Opgaven er ikke fordelt endnu'); return; } pinOpen({mode:'job_start', job:open, worker:j.worker_id}); return; }
+    if (q('[data-start]')){ const j = JOBS.get(+q('[data-start]').dataset.start); pinOpen({mode:'job_start', job:j.id, worker:j.worker_id}); return; }
     if (q('[data-stop]')){ pinOpen({mode:'job_stop', worker:+q('[data-stop]').dataset.stop}); return; }
     if (q('[data-setpin]')){ pinOpen({mode:'set', worker:+q('[data-setpin]').dataset.setpin}); return; }
 
     // arbejdskort
     if (q('[data-s]') && !q('[data-s]').disabled){ const j = cur(), s = q('[data-s]').dataset.s; if (s === j.status) return;
       await patch(`/jobs?id=eq.${j.id}`, {status:s}); toast(stOf(s)[1]); await refresh(); if (!JOBS.has(j.id)) closeAll(); return; }
-    if (t.id === 'confirm'){ const j = cur(); await patch(`/jobs?id=eq.${j.id}`, {status:'bekraeftet'}); toast('Booking bekræftet'); await refresh(); return; }
+    if (t.id === 'confirm'){ const j = cur(), w = +$('cw').value; if (!w){ toast('Vælg hvem der skal lave opgaven'); $('cw').focus(); return; }
+      await patch(`/jobs?id=eq.${j.id}`, {status:'bekraeftet', worker_id:w}); toast(`Booking bekræftet – ${wName(w)}`); await refresh(); return; }
     if (t.id === 'cancel'){ if (t.dataset.sure !== '1'){ t.dataset.sure = '1'; t.textContent = 'Tryk igen for at bekræfte'; return; }
       const j = cur(); await patch(`/jobs?id=eq.${j.id}`, {status:'annulleret'}); toast('Opgaven er annulleret'); closeAll(); await refresh(); return; }
     if (q('[data-dp]')){ await api('DELETE', `/job_parts?id=eq.${q('[data-dp]').dataset.dp}`); await refresh(); return; }
@@ -594,7 +657,7 @@ document.addEventListener('click', async e => {
       if (!g('nd') || !g('nt') || !g('npl') || !g('nn') || !g('nph') || !svs.length){ $('nerr').textContent = 'Udfyld dato, tid, nummerplade, navn, telefon og mindst én ydelse.'; return; }
       $('nerr').textContent = 'Gemmer…';
       try { await rpc('create_manual_job', {p_name:g('nn'), p_phone:g('nph'), p_email:g('nem') || null, p_plate:g('npl'), p_make_model:g('ncar') || null, p_services:svs,
-              p_starts_at:new Date(`${g('nd')}T${g('nt')}`).toISOString(), p_minutes:parseInt(g('nmin'), 10) || 60, p_message:g('nm') || null}); }
+              p_starts_at:new Date(`${g('nd')}T${g('nt')}`).toISOString(), p_minutes:parseInt(g('nmin'), 10) || 60, p_message:g('nm') || null, p_worker:+g('nwk') || null}); }
       catch(err) { $('nerr').textContent = err.message; return; }
       sel = g('nd'); wk = monday(new Date(sel + 'T12:00')); V = 'cal'; closeAll(); toast('Opgave oprettet'); await refresh(); return; }
 
@@ -609,11 +672,19 @@ document.addEventListener('click', async e => {
         '', 'Total;;;;', ...Object.entries(per).map(([w, m]) => `${wName(+w)};;;;${dec(m)}`)];
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'}));
       a.download = `timer_${f}_til_${to}.csv`; document.body.append(a); a.click(); a.remove(); return; }
+    if (q('[data-delb]') || t.id === 'badd'){ let br = [...(SET.breaks || [])];
+      if (t.id === 'badd'){ const a = $('bf').value, b = $('bt').value; if (!a || !b || b <= a){ toast('Vælg gyldige tider'); return; } br.push([a, b]); br.sort((x, y) => x[0].localeCompare(y[0])); }
+      else br.splice(+q('[data-delb]').dataset.delb, 1);
+      await patch('/settings?id=eq.1', {breaks:br}); SET.breaks = br; toast('Pauser gemt'); render(); return; }
     if (q('[data-delc]')){ await api('DELETE', `/closed_days?id=eq.${q('[data-delc]').dataset.delc}`); toast('Lukkedage fjernet'); loadClosed(); return; }
     if (t.id === 'cladd'){ const a = $('cl1').value, b = $('cl2').value || a, l = $('cl3').value.trim() || 'Lukket';
       if (!a || b < a){ toast('Vælg gyldige datoer'); return; }
       await api('POST', '/closed_days', {label:l, from_date:a, to_date:b}, 'return=minimal'); toast('Lukkedage tilføjet'); $('cl1').value = $('cl2').value = $('cl3').value = ''; loadClosed(); return; }
   } catch(err) { toast(err.message); }
+});
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'aw') return; const j = cur(); if (!j) return; const w = +e.target.value || null;
+  try { await patch(`/jobs?id=eq.${j.id}`, {worker_id:w}); toast(w ? `Opgaven er givet til ${wName(w)}` : 'Opgaven er ikke fordelt'); await refresh(); } catch(err) { toast(err.message); }
 });
 document.addEventListener('input', e => {
   const j = cur(); if (!j || $('sheet').hidden) return; const id = e.target.id, val = e.target.value;
