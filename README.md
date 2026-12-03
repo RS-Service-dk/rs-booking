@@ -49,3 +49,13 @@ Ligger i tabellen `settings` (én række): åbningstider pr. ugedag, minutter pr
 ## Persondata
 
 Kunden giver samtykke i appen, og tidspunktet gemmes (`customers.consent_at`). Rs-Service er dataansvarlig. Supabase er databehandler og har EU-hosting.
+
+## Adresse og åbning for kunder
+
+- Booking: https://rs-service-dk.github.io/rs-booking/apps/booking/
+- Indtil åbning viser siden "Online booking åbner 1. januar", og databasen afviser bookinger.
+- Dannie og Michael tester via et testlink med en hemmelig kode (`?test=…`). Koden står ikke i repoet.
+  Bookinger lavet med testlinket markeres `is_test`.
+- Ny testkode: `update public.settings set test_code_hash = extensions.crypt('NY-KODE', extensions.gen_salt('bf')) where id = 1;`
+- Før åbning: `delete from public.jobs where is_test;`
+- Åbn for kunderne: `update public.settings set booking_open = true where id = 1;`
