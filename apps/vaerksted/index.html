@@ -92,6 +92,48 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 .svcpick button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#000}
 @media(max-width:600px){.panel{width:100%}dl{grid-template-columns:1fr}dd{margin-bottom:4px}.addp{grid-template-columns:minmax(0,1fr) 60px 80px}.addp .btn{grid-column:1/-1}.job{grid-template-columns:54px minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.panel{animation:sl .2s ease}@keyframes sl{from{transform:translateX(30px);opacity:.5}}}
+
+/* Kalender som tidsplan */
+.cvbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.cvbar h2{font-size:22px;flex:1;min-width:120px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:100px;padding:3px}
+.seg button{all:unset;cursor:pointer;padding:7px 14px;border-radius:100px;font:700 13px Inter,sans-serif}
+.seg button[aria-pressed=true]{background:#000;color:var(--or)}
+.seg button:focus-visible,.today-btn:focus-visible,.blk:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.today-btn{all:unset;cursor:pointer;font:700 13px Inter,sans-serif;padding:9px 14px;border-radius:100px;border:1px solid var(--line);background:var(--card)}
+.sum{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+.sum span{font:600 13px Inter,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:100px;padding:4px 11px}
+.sum span b{color:var(--or);font-weight:700}
+.dayh .load{height:5px;background:var(--line);border-radius:5px;margin:6px 8px 0;overflow:hidden}
+.dayh .load i{display:block;height:100%;background:var(--or);border-radius:5px}
+.dayh .load i.full{background:#e74c3c}
+.cv{display:grid;grid-template-columns:38px repeat(var(--n),minmax(0,1fr));gap:6px;align-items:start}
+.hcol{position:relative}
+.hcol span{position:absolute;right:2px;font:600 11px Inter,sans-serif;color:var(--mut);transform:translateY(-50%)}
+.col{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.col.today{border-color:var(--or);box-shadow:0 0 0 1px var(--or)}
+.hl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.hl.half{border-top-style:dashed;opacity:.5}
+.closed{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:6px;background:repeating-linear-gradient(45deg,transparent 0 8px,var(--soft) 8px 16px);color:var(--mut);font:600 12px Inter,sans-serif}
+.now{position:absolute;left:0;right:0;border-top:2px solid #e74c3c;z-index:3;pointer-events:none}
+.now:before{content:"";position:absolute;left:-1px;top:-5px;width:8px;height:8px;border-radius:50%;background:#e74c3c}
+.blk{all:unset;cursor:pointer;position:absolute;z-index:2;box-sizing:border-box;padding:3px 6px;border-radius:8px;overflow:hidden;
+  background:color-mix(in srgb,var(--c) 28%,var(--card));border-left:4px solid var(--c);font-size:12px;line-height:1.3;color:var(--ink)}
+.blk:hover{background:color-mix(in srgb,var(--c) 45%,var(--card))}
+.blk.ny{border:2px dashed var(--c);border-left-width:4px}
+.blk .bt{font:600 11px Inter,sans-serif;color:var(--mut)}
+.blk .bp{font:700 12px Inter,sans-serif;letter-spacing:.03em;white-space:nowrap}
+.blk .bx{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk .run{color:#c0392b;font-weight:700}
+.dayh{all:unset;cursor:pointer;text-align:center;padding:6px 0 8px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.dayh small{display:block;color:var(--mut);font:600 12px Inter,sans-serif;text-transform:uppercase}
+.dayh b{font:600 20px Outfit,sans-serif}
+.dayh.today{background:#000;color:var(--or);border-color:#000}.dayh.today small{color:#ddd}
+.dayh:focus-visible{outline:3px solid var(--or)}
+.dayh[aria-pressed=true]:not(.today){border:2px solid var(--or);background:color-mix(in srgb,var(--or) 14%,var(--card))}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:4px;vertical-align:-1px}
+@media(max-width:600px){.logo small{display:none}.logo{font-size:18px}#run .btn{padding:6px 10px!important}.cvbar h2{font-size:18px}.cv{grid-template-columns:30px repeat(var(--n),minmax(0,1fr));gap:4px}.cv.week .blk.narrow .bx:not(.bp){display:none}.cv.week .blk.narrow{padding:3px 2px}.cv.week .blk.narrow .bp{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px}.cv.week .blk{padding:2px 3px}.cv.week .blk .bp{font-size:10px;letter-spacing:0}.cv.week .blk .bt{font-size:10px}}
 /* Tilføjet til den rigtige version */
 .ov{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
 .ov[hidden]{display:none}
@@ -161,7 +203,8 @@ const ms = (a, b) => (b ? new Date(b) : new Date()) - new Date(a);
 const dur = m => { const x = Math.max(0, Math.round(m/6e4)); return `${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`; };
 const kr = n => Number(n).toLocaleString('da-DK', {minimumFractionDigits:0, maximumFractionDigits:2});
 const num = s => parseFloat(String(s).replace(/\s/g,'').replace(',','.'));
-const dayLabel = d => `${DOW[d.getDay()]}dag ${d.getDate()}. ${MON[d.getMonth()]}`;
+const DAYN = ['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'];
+const dayLabel = d => `${DAYN[d.getDay()]} ${d.getDate()}. ${MON[d.getMonth()]}`;
 function toast(t){ const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => e.hidden = true, 2600); }
 
 // ---------- Login (Supabase Auth) ----------
@@ -198,8 +241,8 @@ const patch = (p, b) => api('PATCH', p, b, 'return=minimal');
 function loggedOut(){ saveSes(null); ME = null; closeAll(); render(); }
 
 // ---------- Data ----------
-let ME = null, W = [], JOBS = new Map(), SVC = [], SHIFTS = [], TT = [], CLOSED = [];
-let V = 'cal', wk = monday(new Date()), sel = iso(new Date().getDay() % 6 ? new Date() : monday(new Date())), open = null, EMAIL = {};
+let ME = null, W = [], JOBS = new Map(), SVC = [], SHIFTS = [], TT = [], CLOSED = [], CLOSED_ALL = [], SET = {open_hours:{}, capacity:2};
+let V = 'cal', sel = iso(new Date().getDay() % 6 ? new Date() : addD(monday(new Date()), 7)), wk = monday(new Date(sel + 'T12:00')), open = null, EMAIL = {};
 const boss = () => ME?.role === 'owner';
 const JSEL = 'id,starts_at,minutes,status,source,services,km,customer_message,new_tires,tire_size,loan_car,mechanic_notes,is_test,customer_id,customers(name,phone),vehicles(id,plate,make_model,year,fuel),job_parts(id,name,qty,unit_price),job_time(id,worker_id,started_at,ended_at)';
 const wName = id => W.find(w => w.id === id)?.name || '?';
@@ -221,7 +264,9 @@ async function load(){
     boss() ? get(`/jobs?select=${JSEL}&status=eq.ny&order=starts_at`) : [],
     // Det åbne arbejdskort hentes altid, også hvis det ligger i en anden uge
     open ? get(`/jobs?select=${JSEL}&id=eq.${open}`) : [],
-    SVC.length ? null : get('/services?select=name,minutes&active=eq.true&order=sort').then(r => SVC = r)
+    SVC.length ? null : get('/services?select=name,minutes&active=eq.true&order=sort').then(r => SVC = r),
+    get(`/closed_days?select=label,from_date,to_date&to_date=gte.${iso(wk)}&from_date=lte.${iso(addD(wk, 6))}`).then(r => CLOSED_ALL = r),
+    get('/settings?select=open_hours,capacity').then(r => { if (r[0]) SET = r[0]; })
   ];
   const [a, b, w, sh, jt, c, o] = await Promise.all(qs);
   JOBS = new Map(); for (const j of [...a, ...b, ...c, ...o]) JOBS.set(j.id, j);
@@ -242,15 +287,79 @@ function card(j){
   <div class="who">${esc(c.name)} · ${esc(c.phone)}${j.source === 'app' ? ' · booket i app' : ''}${run.length ? ' · ⏱ ' + esc(run.join(', ')) : ''}</div>
   <div class="chips">${(j.services || []).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil</span>' : ''}</div></div></button>`;
 }
+// ---------- Kalender (tidsplan) ----------
+let CV = window.matchMedia?.('(min-width:760px)').matches ? 'uge' : 'dag';
+const toH = d => d.getHours() + d.getMinutes() / 60;
+const isoWeek = d0 => { const d = addD(d0, 3); const y = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - y)/864e5 - 3 + ((y.getDay()+6)%7))/7); };
+const openOf = k => { const d = new Date(k + 'T12:00'), h = SET.open_hours?.[String(((d.getDay()+6)%7)+1)]; return h ? h.map(t => { const [a, b] = t.split(':'); return +a + (+b)/60; }) : null; };
+const closedOf = k => CLOSED_ALL.find(c => c.from_date <= k && c.to_date >= k);
+const jobsOn = k => [...JOBS.values()].filter(j => j.status !== 'annulleret' && jobDay(j) === k).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+function lanes(list){
+  const res = {}; let group = [], gEnd = -1, ends = [];
+  const flush = () => { const n = Math.max(1, ...group.map(g => res[g.id][0] + 1)); group.forEach(g => res[g.id][1] = n); group = []; ends = []; };
+  for (const j of list){
+    const s0 = +new Date(j.starts_at), e0 = s0 + j.minutes * 6e4;
+    if (group.length && s0 >= gEnd) flush();
+    let l = ends.findIndex(x => x <= s0); if (l < 0){ l = ends.length; ends.push(e0); } else ends[l] = e0;
+    res[j.id] = [l, 1]; group.push(j); gEnd = Math.max(gEnd, e0);
+  }
+  if (group.length) flush();
+  return res;
+}
+function dayLoad(k){
+  const o = openOf(k); if (!o || closedOf(k)) return null;
+  const booked = jobsOn(k).reduce((a, j) => a + j.minutes, 0), cap = (o[1] - o[0]) * 60 * (SET.capacity || 2);
+  return {booked, pct: cap ? booked / cap : 0};
+}
+function column(k, from, to, px, compact){
+  const list = jobsOn(k), L = lanes(list), cl = closedOf(k), o = openOf(k), today = k === iso(new Date());
+  let h = `<div class="col${today ? ' today' : ''}" style="height:${(to - from) * px}px">`;
+  for (let x = Math.ceil(from * 2) / 2; x < to; x += .5) h += `<div class="hl${x % 1 ? ' half' : ''}" style="top:${(x - from) * px}px"></div>`;
+  if (cl || !o) h += `<div class="closed">${cl ? esc(cl.label) : 'Lukket'}</div>`;
+  if (today){ const n = toH(new Date()); if (n > from && n < to) h += `<div class="now" style="top:${(n - from) * px}px"></div>`; }
+  for (const j of list){
+    const d = new Date(j.starts_at), e = new Date(+d + j.minutes * 6e4), [ln, nl] = L[j.id], s = stOf(j.status);
+    const top = (toH(d) - from) * px, ht = Math.max(compact ? 24 : 30, j.minutes / 60 * px - 2);
+    const run = (j.job_time || []).filter(l => !l.ended_at).map(l => wName(l.worker_id));
+    const v = j.vehicles || {}, c = j.customers || {};
+    const lines = compact
+      ? `<span class="bx bt">${hm(d)}</span><span class="bx bp">${esc(v.plate || '—')}</span>${ht > 50 ? `<span class="bx">${esc((j.services || [])[0] || '')}</span>` : ''}`
+      : `<span class="bx"><span class="bt">${hm(d)}–${hm(e)}</span> · <span class="bp">${esc(v.plate || '—')}</span>${j.is_test ? ' <span class="test">TEST</span>' : ''} · ${esc(s[1])}</span>
+         <span class="bx"><b>${esc((j.services || []).join(', '))}</b>${j.new_tires ? ' · nye dæk' : ''}${j.loan_car ? ' · lånebil' : ''}</span>
+         <span class="bx">${esc(v.make_model || '')}${v.make_model ? ' · ' : ''}${esc(c.name || '')}</span>
+         ${run.length ? `<span class="bx run">⏱ ${esc(run.join(', '))}</span>` : ''}`;
+    h += `<button class="blk${j.status === 'ny' ? ' ny' : ''}${compact && nl > 1 ? ' narrow' : ''}" data-j="${j.id}" style="--c:${s[2]};top:${top}px;height:${ht}px;left:calc(${ln / nl * 100}% + 3px);width:calc(${100 / nl}% - 6px)" aria-label="${esc(hm(d) + ' ' + (v.plate || '') + ' ' + s[1])}">${compact && run.length ? '<span class="run" style="float:right">⏱</span>' : ''}${lines}</button>`;
+  }
+  return h + '</div>';
+}
+function range(keys){
+  let from = 24, to = 0;
+  for (const k of keys){ const o = openOf(k); if (o){ from = Math.min(from, o[0]); to = Math.max(to, o[1]); }
+    for (const j of jobsOn(k)){ const d = new Date(j.starts_at); from = Math.min(from, Math.floor(toH(d))); to = Math.max(to, Math.ceil(toH(d) + j.minutes / 60)); } }
+  if (from >= to){ from = 8; to = 16; }
+  return [from, to];
+}
 function vCal(){
-  const ds = [0,1,2,3,4].map(i => addD(wk, i));
-  const wn = (() => { const d = addD(wk, 3); const y = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - y)/864e5 - 3 + ((y.getDay()+6)%7))/7); })();
-  const all = [...JOBS.values()].filter(j => j.status !== 'annulleret');
-  const list = all.filter(j => jobDay(j) === sel).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-  return `<div class="week"><button class="nav" id="pw" aria-label="Forrige uge">‹</button><h2>Uge ${wn}</h2><button class="nav" id="nw" aria-label="Næste uge">›</button></div>
-  <div class="days">${ds.map(d => { const k = iso(d), n = all.filter(j => jobDay(j) === k).length; return `<button class="day${k === iso(new Date()) ? ' today' : ''}" data-d="${k}" aria-pressed="${k === sel}"><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b><i>${n ? n + ' bil' + (n > 1 ? 'er' : '') : '—'}</i></button>`; }).join('')}</div>
-  <h2 style="font-size:18px;margin-bottom:10px">${dayLabel(new Date(sel + 'T12:00'))}</h2>
-  <div class="list">${list.length ? list.map(card).join('') : '<div class="empty">Ingen biler denne dag.</div>'}</div>`;
+  const ds = [0,1,2,3,4].map(i => iso(addD(wk, i)));
+  const keys = CV === 'uge' ? ds : [sel], [from, to] = range(keys);
+  const px = CV === 'uge' ? 56 : 76, compact = CV === 'uge';
+  const hours = []; for (let x = Math.ceil(from); x < to; x++) hours.push(x);
+  const all = keys.flatMap(jobsOn);
+  const nNy = all.filter(j => j.status === 'ny').length, nRun = all.filter(j => (j.job_time || []).some(l => !l.ended_at)).length;
+  const isNow = CV === 'uge' ? iso(wk) === iso(monday(new Date())) : sel === iso(new Date());
+  const head = d => { const dd = new Date(d + 'T12:00'), ld = dayLoad(d);
+    return `<button class="dayh${d === iso(new Date()) ? ' today' : ''}" data-dd="${d}" ${CV === 'dag' ? 'aria-pressed="' + (d === sel) + '"' : ''}><small>${DOW[dd.getDay()]}</small><b>${dd.getDate()}</b>${ld ? `<div class="load" title="${Math.round(ld.pct * 100)} % booket"><i class="${ld.pct > 1 ? 'full' : ''}" style="width:${Math.min(100, ld.pct * 100)}%"></i></div>` : '<div class="load" style="opacity:0"></div>'}</button>`; };
+  const title = CV === 'uge' ? `Uge ${isoWeek(wk)}` : dayLabel(new Date(sel + 'T12:00'));
+  return `<div class="cvbar"><button class="nav" id="pw" aria-label="Forrige">‹</button><h2>${title}</h2>
+     ${isNow ? '' : '<button class="today-btn" id="tday">I dag</button>'}<button class="nav" id="nw" aria-label="Næste">›</button>
+     <div class="seg" role="group" aria-label="Visning"><button data-cv="dag" aria-pressed="${CV === 'dag'}">Dag</button><button data-cv="uge" aria-pressed="${CV === 'uge'}">Uge</button></div></div>
+   <div class="sum"><span><b>${all.length}</b> bil${all.length === 1 ? '' : 'er'}</span><span><b>${dur(all.reduce((a, j) => a + j.minutes, 0) * 6e4)}</b> t booket</span>${nNy ? `<span><b>${nNy}</b> ny${nNy > 1 ? 'e' : ''} booking${nNy > 1 ? 'er' : ''}</span>` : ''}${nRun ? `<span><b>${nRun}</b> i gang nu</span>` : ''}</div>
+   <div class="cv" style="--n:${CV === 'uge' ? 5 : 5};margin-bottom:8px"><span></span>${ds.map(head).join('')}</div>
+   <div class="cv${compact ? ' week' : ''}" style="--n:${keys.length}">
+     <div class="hcol" style="height:${(to - from) * px}px">${hours.map(x => `<span style="top:${(x - from) * px}px">${String(x).padStart(2, '0')}</span>`).join('')}</div>
+     ${keys.map(k => column(k, from, to, px, compact)).join('')}
+   </div>
+   <div class="legend">${ST.filter(x => x[0] !== 'annulleret' && (boss() || x[0] !== 'ny')).map(x => `<span><i style="--c:${x[2]}"></i>${x[1]}</span>`).join('')}</div>`;
 }
 function vList(l, empty, title){
   return `<h2 style="font-size:22px;margin:4px 0 12px">${title}</h2><div class="list">${l.length ? l.map(j => `<div><div class="who" style="margin:0 0 4px 4px">${dayLabel(new Date(j.starts_at))}</div>${card(j)}</div>`).join('') : `<div class="empty">${empty}</div>`}</div>`;
@@ -445,8 +554,13 @@ document.addEventListener('click', async e => {
     if (t.id === 'who'){ if (SES) fetch(AUTH + '/logout', {method:'POST', headers:{apikey:CFG.key, Authorization:'Bearer ' + SES.at}}).catch(() => {}); loggedOut(); return; }
     if (q('[data-v2]')){ V = 'shop'; closeAll(); render(); return; }
     if (q('.tab[data-v]')){ V = q('.tab[data-v]').dataset.v; render(); return; }
-    if (q('[data-d]')){ sel = q('[data-d]').dataset.d; render(); return; }
-    if (t.id === 'pw' || t.id === 'nw'){ wk = addD(wk, t.id === 'pw' ? -7 : 7); sel = iso(wk); await refresh(); return; }
+    if (q('[data-cv]')){ CV = q('[data-cv]').dataset.cv; render(); return; }
+    if (q('[data-dd]')){ sel = q('[data-dd]').dataset.dd; CV = 'dag'; render(); return; }
+    if (t.id === 'tday'){ const n = new Date(); sel = iso(n.getDay() % 6 ? n : addD(monday(n), 7)); const w = monday(new Date(sel + 'T12:00')); const ch = +w !== +wk; wk = w; ch ? await refresh() : render(); return; }
+    if (t.id === 'pw' || t.id === 'nw'){ const f = t.id === 'pw' ? -1 : 1;
+      if (CV === 'uge'){ wk = addD(wk, 7 * f); sel = iso(wk); await refresh(); return; }
+      let d = addD(new Date(sel + 'T12:00'), f); while (d.getDay() % 6 === 0) d = addD(d, f);
+      sel = iso(d); const w = monday(d); if (+w !== +wk){ wk = w; await refresh(); } else render(); return; }
     if (q('[data-j]')){ const j = JOBS.get(+q('[data-j]').dataset.j); if (j) sheet(j); return; }
     if (t.id === 'add'){ sheetNew(); return; }
     if (t.id === 'cl' || t.id === 'sheet'){ closeAll(); render(); return; }

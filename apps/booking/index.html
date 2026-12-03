@@ -148,7 +148,8 @@ const mins = () => [...S.sel].reduce((a, n) => a + (svByName(n)?.minutes || 0), 
 const fmtM = m => m >= 60 ? `${Math.floor(m/60)} t${m%60 ? ' '+m%60+' min' : ''}` : m + ' min';
 const DOW = ['søn','man','tir','ons','tor','fre','lør'], MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const dObj = s => new Date(s + 'T12:00:00');
-const dayTxt = s => { const d = dObj(s); return `${DOW[d.getDay()]}dag ${d.getDate()}. ${MON[d.getMonth()]}`; };
+const DAYN = ['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'];
+const dayTxt = s => { const d = dObj(s); return `${DAYN[d.getDay()]} ${d.getDate()}. ${MON[d.getMonth()]}`; };
 const days = () => [...new Set(SLOTS.map(s => s.day))];
 const hhmm = t => t.slice(0,5);
 const tireOpt = () => ![...S.sel].some(isTire) ? '' : `<div class="sub"><label class="check" style="margin:0"><input type="checkbox" id="newtires" ${S.newtires?'checked':''}> Jeg skal have <b>nye dæk</b> på</label>${S.newtires?`<label for="tiresize">Dækstørrelse (valgfri – står på siden af dækket)</label><input id="tiresize" maxlength="30" placeholder="fx 205/55 R16" value="${esc(S.tiresize)}">`:''}</div>`;
