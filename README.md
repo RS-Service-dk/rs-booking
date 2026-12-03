@@ -15,22 +15,32 @@ Booking-app, kalender, arbejdskort og tidsstempling til Rs-Service.
 Supabase-projektet ligger i Europa. Al adgang styres af regler i databasen (Row Level Security):
 
 - **Kunder uden login** kan kun læse aktive ydelser og lukkedage, hente ledige tider (`booking_slots`) og oprette en booking (`create_booking`). De kan aldrig se kunder, biler eller andres bookinger.
-- **Mekanikere** kan se kalender og arbejdskort, skrive noter, tilføje dele, stemple tid og sætte status til *Bil modtaget*, *I gang* eller *Klar*.
+- **Værkstedet (fælles login)** kan se kalender og arbejdskort, skrive noter, tilføje dele, stemple tid og sætte status til *Bil modtaget*, *I gang* eller *Klar*.
 - **Ejeren** kan alt: bekræfte bookinger, oprette og flytte opgaver, ændre ydelser, åbningstider og lukkedage, og se alles timer.
+
+### Logins og pinkoder
+
+- **Dannie** har sit eget login som ejer.
+- **Værkstedet** har ét fælles login, som mekanikerne deler.
+- Når man stempler tid på en bil, møder ind eller går hjem, vælger man sit navn og taster sin **personlige 4-cifrede pinkode**. Så er timerne stadig pr. person.
+- 5 forkerte pinkoder låser medarbejderen i 15 minutter.
+- Medarbejdere, der stopper, sættes til inaktive i stedet for at blive slettet, så deres timer bliver liggende. Skift samtidig værkstedets fælles kode.
 
 ### Opsætning af en ny database
 
-1. Supabase → SQL Editor → indsæt `supabase/migrations/0001_init.sql` → Run.
-2. Opret logins: Authentication → Users → *Invite user* for hver medarbejder.
-3. Gør dem til medarbejdere (SQL Editor):
+1. Supabase → SQL Editor → kør filerne i `supabase/migrations/` i rækkefølge.
+2. Opret de to logins: Authentication → Users → *Add user* (Dannie og værkstedet).
+3. Kobl dem til rollerne (SQL Editor):
 
 ```sql
 insert into public.staff (id, name, role)
 select id, 'Dannie', 'owner' from auth.users where email = 'DANNIES-MAIL';
 
 insert into public.staff (id, name, role)
-select id, 'Navn', 'mechanic' from auth.users where email = 'MEKANIKERENS-MAIL';
+select id, 'Værkstedet', 'mechanic' from auth.users where email = 'VÆRKSTEDETS-MAIL';
 ```
+
+4. Dannie sætter pinkoder på medarbejderne i værkstedsappen.
 
 ### Indstillinger
 
