@@ -204,6 +204,12 @@ const V = [
 function render(){ steps(); $('body').innerHTML = V[S.step](); foot(); }
 const top = () => window.scrollTo({top:0, behavior:'smooth'});
 
+// Før åbning (1. januar) virker booking kun via testlink: ...?test=KODE
+// Koden gemmes på telefonen, så den også virker fra et ikon på hjemmeskærmen.
+let CODE = new URLSearchParams(location.search).get('test');
+try { if (CODE) localStorage.setItem('rs-test', CODE); else CODE = localStorage.getItem('rs-test'); } catch(e) {}
+if (CODE) history.replaceState(null, '', location.pathname);
+
 function loadSlots(){
   const f = new Date(); const t = new Date(); t.setDate(t.getDate() + 28);
   const iso = d => d.toISOString().slice(0,10);
@@ -219,7 +225,7 @@ async function send(){
       p_plate: S.plate, p_km: S.km ? parseInt(S.km.replace(/\D/g,''), 10) || null : null,
       p_services: [...S.sel], p_day: S.day, p_slot: S.time,
       p_message: S.msg.trim() || null, p_new_tires: S.newtires, p_tire_size: S.newtires ? (S.tiresize.trim() || null) : null,
-      p_loan_car: S.loan, p_consent: S.ok
+      p_loan_car: S.loan, p_consent: S.ok, p_test_code: CODE || null
     });
     S.bookingNo = 'RS-' + String(no).padStart(5,'0'); S.step = 5;
   } catch (e) {
@@ -246,11 +252,22 @@ document.addEventListener('input', e => {
   foot();
 });
 
+const CLOSED = '<h2>Online booking åbner 1. januar</h2><p class="hint">Indtil da er du velkommen til at ringe på <b style="white-space:nowrap">+45 6012 2222</b>.</p>';
+Promise.all([rpc('booking_access', {}), CODE ? rpc('booking_access', {p_test_code: CODE}) : false])
+  .then(([open, test]) => {
+    if (!open && !test){ $('steps').style.display = 'none'; $('foot').style.display = 'none'; $('body').innerHTML = CLOSED; return; }
+    if (!open) $('steps').insertAdjacentHTML('beforebegin', '<div style="background:#F2AA47;color:#000;font:600 13px Inter,sans-serif;padding:8px 16px;text-align:center">TESTTILSTAND – bookinger herfra markeres som test</div>');
+    start();
+  })
+  .catch(() => { $('body').innerHTML = '<h2>Booking er midlertidigt ude af drift</h2><p class="hint">Ring venligst på <b style="white-space:nowrap">+45 6012 2222</b>.</p>'; });
+
+function start(){
 render();
 get('services?select=name,description,minutes,price_text&active=eq.true&order=sort')
   .then(r => { SV = r; if (S.step === 0) render(); })
   .catch(() => { $('body').innerHTML = '<h2>Booking er midlertidigt ude af drift</h2><p class="hint">Ring venligst på <b style="white-space:nowrap">+45 6012 2222</b>.</p>'; });
 loadSlots().then(() => { if (S.step === 2) render(); });
+}
 }
 </script>
 </body>
