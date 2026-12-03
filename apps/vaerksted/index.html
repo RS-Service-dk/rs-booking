@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Rs-Service værksted</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Open+Sans:wght@400;600;700&family=Inter:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: værkstedets egen tavle — praktisk, hurtig, til telefonen med olie på fingrene
+   IDEA: tavlen på værkstedsvæggen + det fysiske arbejdskort på bilen
+   PICTURE: dagens liste med store tider og nummerplader; arbejdskortet som papirkort
+   COLOUR and TYPE: sort + Rs-orange #F2AA47, lys grå bund; Outfit / Open Sans / Inter
+   LAYOUT: sort top med faner, dagstrip, kortliste; arbejdskort som fuldskærm på mobil, sidepanel på pc */
+:root{color-scheme:light dark;--or:#F2AA47;--bg:light-dark(#eef1f4,#0c0c0c);--card:light-dark(#fff,#171717);--ink:light-dark(#0b0f0a,#f2f2f2);--mut:light-dark(#5d636b,#a1a1a1);--line:light-dark(#dde2e8,#2b2b2b);--soft:light-dark(#f6f7f9,#1f1f1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Open Sans",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Helvetica,sans-serif;font-weight:600;margin:0;line-height:1.1}
+button{font:inherit;color:inherit}
+header{background:#000;color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;align-items:center;gap:12px;padding:12px max(4vw,14px)}
+.logo{color:var(--or);font:600 20px Outfit,sans-serif;white-space:nowrap}
+.logo small{color:#bbb;font:600 12px Inter,sans-serif;margin-left:6px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,14px)}
+.tab{all:unset;cursor:pointer;padding:10px 14px;font:700 13px Inter,sans-serif;color:#bbb;border-bottom:3px solid transparent;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--or);border-color:var(--or)}
+.tab b{background:var(--or);color:#000;border-radius:100px;padding:0 7px;margin-left:6px;font-size:12px}
+.tab:focus-visible,.day:focus-visible,.job:focus-visible,.btn:focus-visible,.st:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+main{max-width:1100px;margin:auto;padding:16px max(3vw,12px) 90px}
+.week{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.week h2{font-size:22px;flex:1}
+.nav{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:20px}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.day{all:unset;cursor:pointer;text-align:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 2px}
+.day small{display:block;color:var(--mut);font-size:13px}.day b{font:600 22px Outfit,sans-serif;display:block}
+.day i{font-style:normal;font-size:12px;color:var(--mut)}
+.day[aria-pressed=true]{background:#000;color:var(--or);border-color:#000}.day[aria-pressed=true] small,.day[aria-pressed=true] i{color:#ddd}
+.day.today b{text-decoration:underline;text-decoration-color:var(--or);text-underline-offset:4px}
+.list{display:grid;gap:10px}
+.job{all:unset;cursor:pointer;display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;background:var(--card);border-radius:16px;padding:14px;border:1px solid var(--line);border-left:6px solid var(--c,#999)}
+.job .t{font:600 22px/1 Outfit,sans-serif}.job .t small{display:block;font:400 12px "Open Sans";color:var(--mut);margin-top:4px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.plate{font:700 14px Inter,sans-serif;letter-spacing:.05em;background:#fff;color:#111;border:2px solid #111;border-radius:6px;padding:1px 7px 1px 0;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.plate:before{content:"DK";background:#1d3fa8;color:#fff;font-size:9px;padding:4px 3px;align-self:stretch;display:grid;place-items:center}
+.car{font-weight:600}
+.who{color:var(--mut);font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:13px;background:var(--soft);border:1px solid var(--line);border-radius:100px;padding:2px 10px}
+.chip.hot{background:color-mix(in srgb,var(--or) 25%,var(--card));border-color:var(--or)}
+.pill{font:700 12px Inter,sans-serif;border-radius:100px;padding:3px 9px;background:var(--c);color:#000;margin-left:auto;white-space:nowrap}
+.empty{text-align:center;color:var(--mut);padding:40px 10px;background:var(--card);border-radius:16px;border:1px dashed var(--line)}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6}
+.btn{border:0;border-radius:100px;padding:12px 20px;min-height:46px;cursor:pointer;background:var(--or);color:#000;font:700 14px Inter,sans-serif;text-transform:uppercase}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.dark{background:#000;color:var(--or)}
+.fab .btn{box-shadow:0 8px 24px rgba(0,0,0,.25)}
+/* Arbejdskort */
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.5);display:flex;justify-content:flex-end}
+.sheet[hidden]{display:none}
+.panel{background:var(--bg);width:min(560px,100%);height:100%;overflow:auto;display:flex;flex-direction:column}
+.phead{background:#000;color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:2}
+.phead h2{font-size:20px;flex:1}
+.x{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;font-size:24px;color:var(--or)}
+.pbody{padding:14px;display:grid;gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.box h3{font-size:15px;font-family:Inter,sans-serif;font-weight:700;color:var(--mut);margin-bottom:8px}
+dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 10px;margin:0}
+dt{color:var(--mut);font-size:14px}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.sts{display:flex;gap:6px;flex-wrap:wrap}
+.st{all:unset;cursor:pointer;border:2px solid var(--line);border-radius:100px;padding:8px 12px;font:700 13px Inter,sans-serif}
+.st[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#000}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input,textarea,select{width:100%;font:16px "Open Sans",sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:46px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
+.parts{width:100%;border-collapse:collapse;font-size:15px}
+.parts td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.parts td.n{text-align:right;white-space:nowrap}
+.parts button{all:unset;cursor:pointer;color:#c0392b;padding:4px}
+.addp{display:grid;grid-template-columns:minmax(0,1fr) 70px 90px auto;gap:6px;margin-top:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 12px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:var(--or);padding:10px 18px;border-radius:100px;font:700 14px Inter,sans-serif;z-index:20}
+.toast[hidden]{display:none}
+.note{font-size:13px;color:var(--mut);text-align:center;margin-top:20px}
+.svcpick{display:flex;flex-wrap:wrap;gap:6px}
+.svcpick button{all:unset;cursor:pointer;border:2px solid var(--line);border-radius:100px;padding:7px 12px;font-size:14px}
+.svcpick button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#000}
+@media(max-width:600px){.panel{width:100%}dl{grid-template-columns:1fr}dd{margin-bottom:4px}.addp{grid-template-columns:minmax(0,1fr) 60px 80px}.addp .btn{grid-column:1/-1}.job{grid-template-columns:54px minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.panel{animation:sl .2s ease}@keyframes sl{from{transform:translateX(30px);opacity:.5}}}
+/* Tilføjet til den rigtige version */
+.ov{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
+.ov[hidden]{display:none}
+.dlg{background:var(--bg);border-radius:20px;width:min(380px,100%);max-height:100%;overflow:auto;padding:18px}
+.dlg h2{font-size:22px;margin-bottom:4px}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.names .btn{text-transform:none;font-size:16px}
+.dots{display:flex;justify-content:center;gap:14px;margin:16px 0 8px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink)}
+.dots i.on{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{all:unset;cursor:pointer;text-align:center;font:600 26px Outfit,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 0}
+.pad button:active{background:var(--or);color:#000}
+.pad button:focus-visible{outline:3px solid var(--or)}
+.perr{color:#c0392b;min-height:22px;text-align:center;font-weight:600;margin:4px 0}
+.login{max-width:400px;margin:40px auto}
+.login .box{padding:20px}
+.err{color:#c0392b;min-height:20px;margin:8px 0 0;font-weight:600}
+.wrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.wrow:last-child{border-bottom:0}
+.wrow .nm{flex:1;font-weight:600}
+.wrow .btn{padding:8px 14px;min-height:40px;font-size:12px}
+.saved{font-size:12px;color:var(--mut);margin-left:6px}
+.test{font:700 11px Inter,sans-serif;background:#000;color:var(--or);border-radius:4px;padding:2px 6px}
+.link{all:unset;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><span class="logo">Rs - Service<small>VÆRKSTED</small></span><span id="run" style="margin-left:auto"></span><button class="tab" id="who" style="padding:8px 6px"></button></div>
+  <nav class="tabs" role="tablist" hidden>
+    <button class="tab" role="tab" data-v="cal" aria-selected="true">Kalender</button>
+    <button class="tab" role="tab" data-v="new" aria-selected="false" id="tnew" hidden>Nye bookinger <b id="ncount" hidden></b></button>
+    <button class="tab" role="tab" data-v="shop" aria-selected="false">På værkstedet</button>
+    <button class="tab" role="tab" data-v="admin" aria-selected="false" id="tadmin" hidden>Indstillinger</button>
+  </nav>
+</header>
+<main id="main"></main>
+<div class="fab" hidden><button class="btn" id="add">+ Ny opgave</button></div>
+<div class="sheet" id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="ov" id="pin" hidden><div class="dlg" id="pindlg" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// Offentlig Supabase-nøgle: må gerne stå i koden. Databasens regler bestemmer, hvad den kan.
+window.RS_CONFIG = {
+  url: 'https://phlggwstoaawvsajtill.supabase.co',
+  key: 'sb_publishable_fEzrBxc3UpfEQ-nPyPOh-g_q2bohMLl'
+};
+</script>
+<script>
+{
+const CFG = window.RS_CONFIG, API = CFG.url + '/rest/v1', AUTH = CFG.url + '/auth/v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc = encodeURIComponent;
+const ST = [['ny','Ny booking','#7fb3ff'],['bekraeftet','Bekræftet','#F2AA47'],['modtaget','Bil modtaget','#c9a3ff'],['i_gang','I gang','#ffd166'],['klar','Klar til afhentning','#5fd38d'],['afsluttet','Afsluttet','#bdbdbd'],['annulleret','Annulleret','#e08080']];
+const stOf = k => ST.find(s => s[0] === k) || ST[0];
+const MECH_ST = ['modtaget','i_gang','klar'];
+const DOW = ['søn','man','tir','ons','tor','fre','lør'], MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const monday = d => { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - ((x.getDay()+6)%7)); return x; };
+const dayStart = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+const hm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+const ms = (a, b) => (b ? new Date(b) : new Date()) - new Date(a);
+const dur = m => { const x = Math.max(0, Math.round(m/6e4)); return `${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`; };
+const kr = n => Number(n).toLocaleString('da-DK', {minimumFractionDigits:0, maximumFractionDigits:2});
+const num = s => parseFloat(String(s).replace(/\s/g,'').replace(',','.'));
+const dayLabel = d => `${DOW[d.getDay()]}dag ${d.getDate()}. ${MON[d.getMonth()]}`;
+function toast(t){ const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => e.hidden = true, 2600); }
+
+// ---------- Login (Supabase Auth) ----------
+let SES = null; try { SES = JSON.parse(localStorage.getItem('rs-v-ses')); } catch(e) {}
+const saveSes = s => { SES = s; try { s ? localStorage.setItem('rs-v-ses', JSON.stringify(s)) : localStorage.removeItem('rs-v-ses'); } catch(e) {} };
+async function authPost(path, body){
+  const r = await fetch(AUTH + path, {method:'POST', headers:{apikey:CFG.key, 'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 400 ? 'Forkert brugernavn eller kodeord' : (j.error_description || j.msg || 'Login fejlede'));
+  return j;
+}
+const keep = j => saveSes({at:j.access_token, rt:j.refresh_token, exp:Date.now() + (j.expires_in - 60) * 1000, uid:j.user?.id || SES?.uid});
+let refreshing = null;
+async function token(){
+  if (!SES) throw new Error('Du er ikke logget ind');
+  if (Date.now() > SES.exp){
+    refreshing = refreshing || authPost('/token?grant_type=refresh_token', {refresh_token:SES.rt}).then(keep).finally(() => refreshing = null);
+    try { await refreshing; } catch(e) { loggedOut(); throw new Error('Du er logget ud – log ind igen'); }
+  }
+  return SES.at;
+}
+async function api(method, path, body, prefer){
+  const h = {apikey:CFG.key, Authorization:'Bearer ' + await token(), 'Content-Type':'application/json'};
+  if (prefer) h.Prefer = prefer;
+  const r = await fetch(API + path, {method, headers:h, body: body === undefined ? undefined : JSON.stringify(body)});
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e) {}
+  if (r.status === 401 && /JWT/i.test(j?.message || '')){ loggedOut(); throw new Error('Du er logget ud – log ind igen'); }
+  if (!r.ok) throw new Error(j?.message || `Der skete en fejl (${r.status})`);
+  return j;
+}
+const get = p => api('GET', p);
+const rpc = (fn, b) => api('POST', '/rpc/' + fn, b);
+const patch = (p, b) => api('PATCH', p, b, 'return=minimal');
+function loggedOut(){ saveSes(null); ME = null; closeAll(); render(); }
+
+// ---------- Data ----------
+let ME = null, W = [], JOBS = new Map(), SVC = [], SHIFTS = [], TT = [], CLOSED = [];
+let V = 'cal', wk = monday(new Date()), sel = iso(new Date().getDay() % 6 ? new Date() : monday(new Date())), open = null, EMAIL = {};
+const boss = () => ME?.role === 'owner';
+const JSEL = 'id,starts_at,minutes,status,source,services,km,customer_message,new_tires,tire_size,loan_car,mechanic_notes,is_test,customer_id,customers(name,phone),vehicles(id,plate,make_model,year,fuel),job_parts(id,name,qty,unit_price),job_time(id,worker_id,started_at,ended_at)';
+const wName = id => W.find(w => w.id === id)?.name || '?';
+const activeW = () => W.filter(w => w.active);
+const jobMs = j => (j.job_time || []).reduce((a, l) => a + ms(l.started_at, l.ended_at), 0);
+const runningOf = wid => TT.find(t => t.worker_id === wid && !t.ended_at);
+const onShift = wid => SHIFTS.find(s => s.worker_id === wid && !s.ended_at);
+const shiftMsToday = wid => SHIFTS.filter(s => s.worker_id === wid).reduce((a, s) => { const st = new Date(Math.max(new Date(s.started_at), dayStart())); return a + ms(st, s.ended_at); }, 0);
+const jobDay = j => iso(new Date(j.starts_at));
+
+async function load(){
+  const t0 = enc(dayStart().toISOString());
+  const qs = [
+    get(`/jobs?select=${JSEL}&starts_at=gte.${enc(wk.toISOString())}&starts_at=lt.${enc(addD(wk,7).toISOString())}&status=neq.annulleret&order=starts_at`),
+    get(`/jobs?select=${JSEL}&status=in.(modtaget,i_gang,klar)&order=starts_at`),
+    get('/workers?select=id,name,active,has_pin,locked_until&order=id'),
+    get(`/shifts?select=id,worker_id,started_at,ended_at&or=(ended_at.is.null,started_at.gte.${t0})&order=started_at`),
+    get(`/job_time?select=id,job_id,worker_id,started_at,ended_at&or=(ended_at.is.null,started_at.gte.${t0})&order=started_at`),
+    boss() ? get(`/jobs?select=${JSEL}&status=eq.ny&order=starts_at`) : [],
+    // Det åbne arbejdskort hentes altid, også hvis det ligger i en anden uge
+    open ? get(`/jobs?select=${JSEL}&id=eq.${open}`) : [],
+    SVC.length ? null : get('/services?select=name,minutes&active=eq.true&order=sort').then(r => SVC = r)
+  ];
+  const [a, b, w, sh, jt, c, o] = await Promise.all(qs);
+  JOBS = new Map(); for (const j of [...a, ...b, ...c, ...o]) JOBS.set(j.id, j);
+  W = w; SHIFTS = sh; TT = jt;
+}
+async function refresh(){
+  try { await load(); } catch(e) { toast(e.message); }
+  render(); if (open && !$('sheet').hidden && JOBS.has(open)) sheet(JOBS.get(open));
+}
+
+// ---------- Visninger ----------
+function card(j){
+  const s = stOf(j.status), v = j.vehicles || {}, c = j.customers || {}, d = new Date(j.starts_at);
+  const run = (j.job_time || []).filter(l => !l.ended_at).map(l => wName(l.worker_id));
+  return `<button class="job" data-j="${j.id}" style="--c:${s[2]}">
+  <div class="t">${hm(d)}<small>${Math.round(j.minutes/6)/10} t</small></div>
+  <div><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span>${j.is_test ? '<span class="test">TEST</span>' : ''}<span class="pill" style="--c:${s[2]}">${s[1]}</span></div>
+  <div class="who">${esc(c.name)} · ${esc(c.phone)}${j.source === 'app' ? ' · booket i app' : ''}${run.length ? ' · ⏱ ' + esc(run.join(', ')) : ''}</div>
+  <div class="chips">${(j.services || []).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil</span>' : ''}</div></div></button>`;
+}
+function vCal(){
+  const ds = [0,1,2,3,4].map(i => addD(wk, i));
+  const wn = (() => { const d = addD(wk, 3); const y = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - y)/864e5 - 3 + ((y.getDay()+6)%7))/7); })();
+  const all = [...JOBS.values()].filter(j => j.status !== 'annulleret');
+  const list = all.filter(j => jobDay(j) === sel).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  return `<div class="week"><button class="nav" id="pw" aria-label="Forrige uge">‹</button><h2>Uge ${wn}</h2><button class="nav" id="nw" aria-label="Næste uge">›</button></div>
+  <div class="days">${ds.map(d => { const k = iso(d), n = all.filter(j => jobDay(j) === k).length; return `<button class="day${k === iso(new Date()) ? ' today' : ''}" data-d="${k}" aria-pressed="${k === sel}"><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b><i>${n ? n + ' bil' + (n > 1 ? 'er' : '') : '—'}</i></button>`; }).join('')}</div>
+  <h2 style="font-size:18px;margin-bottom:10px">${dayLabel(new Date(sel + 'T12:00'))}</h2>
+  <div class="list">${list.length ? list.map(card).join('') : '<div class="empty">Ingen biler denne dag.</div>'}</div>`;
+}
+function vList(l, empty, title){
+  return `<h2 style="font-size:22px;margin:4px 0 12px">${title}</h2><div class="list">${l.length ? l.map(j => `<div><div class="who" style="margin:0 0 4px 4px">${dayLabel(new Date(j.starts_at))}</div>${card(j)}</div>`).join('') : `<div class="empty">${empty}</div>`}</div>`;
+}
+function vShop(){
+  const ws = activeW();
+  let h = `<div class="box" style="margin-bottom:14px"><h3>Mødetid i dag</h3>${ws.map(w => { const o = onShift(w.id), r = runningOf(w.id), rj = r && JOBS.get(r.job_id);
+    return `<div class="wrow"><span class="nm">${esc(w.name)}<div class="who" style="font-weight:400">${o ? 'Mødt ind ' + hm(o.started_at) : (shiftMsToday(w.id) ? 'Gået hjem' : 'Ikke mødt ind')} · ${dur(shiftMsToday(w.id))} t${r ? ` · ⏱ ${esc(rj?.vehicles?.plate || 'opgave #' + r.job_id)}` : ''}</div></span>
+    ${o ? `<button class="btn dark" data-out="${w.id}">Gå hjem</button>` : `<button class="btn" data-in="${w.id}">Mød ind</button>`}</div>`; }).join('') || '<p class="who" style="margin:0">Ingen medarbejdere.</p>'}</div>`;
+  const today = TT.filter(t => new Date(t.started_at) >= dayStart());
+  if (today.length) h += `<div class="box" style="margin-bottom:14px"><h3>Tid på biler i dag</h3><table class="parts">${today.map(t => { const j = JOBS.get(t.job_id); return `<tr><td>${esc(wName(t.worker_id))}</td><td>${j ? `<button class="link" data-j="${j.id}">${esc(j.vehicles?.plate || '#' + j.id)}</button>` : '#' + t.job_id}</td><td>${hm(t.started_at)}–${t.ended_at ? hm(t.ended_at) : 'nu'}</td><td class="n">${dur(ms(t.started_at, t.ended_at))}</td></tr>`; }).join('')}</table></div>`;
+  return h + vList([...JOBS.values()].filter(j => MECH_ST.includes(j.status)).sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen biler på værkstedet lige nu.', 'Biler på værkstedet');
+}
+function vAdmin(){
+  const m = new Date(), f = iso(new Date(m.getFullYear(), m.getMonth(), 1)), t = iso(m);
+  return `<div class="box" style="margin-bottom:14px"><h3>Medarbejdere og pinkoder</h3>
+   ${W.map(w => `<div class="wrow"><span class="nm" style="${w.active ? '' : 'opacity:.5'}">${esc(w.name)}<div class="who" style="font-weight:400">${w.active ? (w.has_pin ? 'Pinkode sat' : 'Mangler pinkode') : 'Inaktiv – kan ikke stemple'}</div></span>
+     ${w.active ? `<button class="btn" data-setpin="${w.id}">${w.has_pin ? 'Ny pinkode' : 'Sæt pinkode'}</button>` : ''}
+     <button class="btn ghost" data-act="${w.id}">${w.active ? 'Deaktivér' : 'Aktivér'}</button></div>`).join('')}
+   <div class="addp" style="grid-template-columns:minmax(0,1fr) auto"><input id="nwname" placeholder="Ny medarbejder (navn)"><button class="btn dark" id="nwadd">Tilføj</button></div>
+   <p class="who" style="margin:8px 0 0">Når nogen stopper: deaktivér dem her, og skift kodeordet til det fælles værkstedslogin.</p></div>
+  <div class="box" style="margin-bottom:14px"><h3>Timer til løn</h3>
+   <div class="grid2"><div><label for="hf">Fra</label><input id="hf" type="date" value="${f}"></div><div><label for="ht">Til og med</label><input id="ht" type="date" value="${t}"></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn dark" id="hshow">Vis timer</button><button class="btn" id="hcsv">Hent regneark</button></div>
+   <div id="hout"></div></div>
+  <div class="box" style="margin-bottom:14px"><h3>Lukkedage (kan ikke bookes)</h3>
+   <div id="cdays"><p class="who">Henter…</p></div>
+   <div class="grid2"><div><label for="cl1">Fra</label><input id="cl1" type="date"></div><div><label for="cl2">Til og med</label><input id="cl2" type="date"></div></div>
+   <label for="cl3">Navn</label><input id="cl3" placeholder="fx Ferie">
+   <button class="btn dark" id="cladd" style="width:100%;margin-top:10px">Tilføj lukkedage</button></div>`;
+}
+function vLogin(){
+  return `<div class="login"><div class="box"><h2 style="font-size:28px;margin-bottom:6px">Log ind</h2>
+  <p class="who" style="margin:0 0 6px">Mekanikere: brugernavn <b>værksted</b>. Dannie: din mail.</p>
+  <form id="lf"><label for="lu">Brugernavn</label><input id="lu" autocomplete="username" autocapitalize="none" required>
+  <label for="lp">Kodeord</label><input id="lp" type="password" autocomplete="current-password" required>
+  <p class="err" id="lerr"></p><button class="btn" style="width:100%">Log ind</button></form></div></div>`;
+}
+function hdr(){
+  const n = TT.filter(t => !t.ended_at).length;
+  $('run').innerHTML = ME && n ? `<button class="btn" data-v2="shop" style="padding:6px 12px;min-height:36px;font-size:12px">⏱ ${n} kører</button>` : '';
+  $('who').textContent = SES ? (ME?.name || '') + ' · Log ud' : '';
+  document.querySelector('.tabs').hidden = !ME;
+  $('tnew').hidden = $('tadmin').hidden = document.querySelector('.fab').hidden = !boss();
+  const nn = [...JOBS.values()].filter(j => j.status === 'ny').length; $('ncount').textContent = nn; $('ncount').hidden = !nn;
+}
+function render(){
+  hdr();
+  if (!SES){ $('main').innerHTML = vLogin(); return; }
+  if (!ME){ $('main').innerHTML = `<div class="login"><div class="box"><h2>Ikke sat op endnu</h2><p>Din bruger er logget ind, men er ikke tilknyttet værkstedet. Kontakt Michael.</p></div></div>`; return; }
+  if (!boss() && ['new','admin'].includes(V)) V = 'cal';
+  document.querySelectorAll('.tab[data-v]').forEach(t => t.setAttribute('aria-selected', t.dataset.v === V));
+  $('main').innerHTML = V === 'cal' ? vCal() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
+  if (V === 'admin') loadClosed();
+}
+async function loadClosed(){
+  try { CLOSED = await get('/closed_days?select=id,label,from_date,to_date&order=from_date'); } catch(e) { CLOSED = []; }
+  const fd = s => { const d = new Date(s + 'T12:00'); return `${d.getDate()}. ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+  if ($('cdays')) $('cdays').innerHTML = CLOSED.length ? `<table class="parts">${CLOSED.map(c => `<tr><td>${esc(c.label)}</td><td>${fd(c.from_date)}${c.to_date !== c.from_date ? ' – ' + fd(c.to_date) : ''}</td><td><button data-delc="${c.id}" aria-label="Slet">✕</button></td></tr>`).join('')}</table>` : '<p class="who">Ingen lukkedage.</p>';
+}
+
+// ---------- Arbejdskort ----------
+function sheet(j){
+  open = j.id; const s = stOf(j.status), v = j.vehicles || {}, c = j.customers || {}, d = new Date(j.starts_at);
+  const parts = j.job_parts || [], tot = parts.reduce((a, p) => a + p.qty * p.unit_price, 0), log = j.job_time || [];
+  const sts = boss() ? ST.filter(x => x[0] !== 'annulleret') : ST.filter(x => MECH_ST.includes(x[0]) || x[0] === j.status);
+  const canStamp = !['ny','annulleret','afsluttet'].includes(j.status);
+  const mail = EMAIL[j.customer_id];
+  $('panel').innerHTML = `<div class="phead"><h2>Arbejdskort #${j.id}${j.is_test ? ' <span class="test">TEST</span>' : ''}</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
+  <div class="pbody">
+   <div class="box"><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span></div>
+     <div class="who" style="margin-top:6px">${dayLabel(d)} kl. ${hm(d)} · ca. ${Math.round(j.minutes/6)/10} t</div></div>
+   ${j.status === 'ny' && boss() ? `<div class="box" style="border:2px solid var(--or)"><h3>Ny booking fra appen</h3><p style="margin:0 0 10px">Tjek at tiden passer, og bekræft den. Mekanikerne kan først se bilen, når den er bekræftet.</p>
+     <div class="row"><button class="btn" id="confirm">Bekræft booking</button><button class="btn ghost" id="cancel">Afvis</button></div></div>` : ''}
+   <div class="box"><h3>Status</h3><div class="sts">${sts.map(x => `<button class="st" data-s="${x[0]}" style="--c:${x[2]}" aria-pressed="${x[0] === j.status}" ${!boss() && !MECH_ST.includes(x[0]) ? 'disabled' : ''}>${x[1]}</button>`).join('')}</div>
+     ${boss() && mail && ['bekraeftet','klar'].includes(j.status) ? `<p style="margin:10px 0 0"><a href="${mailto(j, mail)}">✉ Skriv mail til kunden</a> <span class="who">(${j.status === 'klar' ? 'bilen er klar' : 'tiden er bekræftet'})</span></p>` : ''}</div>
+   <div class="box"><h3>Kunde</h3><dl><dt>Navn</dt><dd>${esc(c.name)}</dd><dt>Telefon</dt><dd><a href="tel:${esc(String(c.phone || '').replace(/\s/g,''))}">${esc(c.phone)}</a></dd>
+     ${boss() ? `<dt>E-mail</dt><dd>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : mail === null ? '—' : 'Henter…'}</dd>` : ''}<dt>Booket via</dt><dd>${j.source === 'app' ? 'Booking-appen' : 'Telefon / manuelt'}</dd></dl></div>
+   <div class="box"><h3>Bil</h3><dl><dt>Nummerplade</dt><dd>${esc(v.plate || '—')}</dd></dl>
+     <label for="mm">Mærke og model</label><input id="mm" value="${esc(v.make_model || '')}" placeholder="fx VW Golf 1.4 TSI">
+     <div class="grid2"><div><label for="yr">Årgang</label><input id="yr" inputmode="numeric" value="${esc(v.year || '')}"></div><div><label for="km">Km-stand</label><input id="km" inputmode="numeric" value="${esc(j.km ?? '')}"></div></div></div>
+   <div class="box"><h3>Opgave</h3><div class="chips" style="margin:0 0 8px">${(j.services || []).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil ønsket</span>' : ''}</div>
+     ${j.customer_message ? `<p style="margin:0"><b>Kundens besked:</b> ${esc(j.customer_message)}</p>` : ''}
+     <label for="notes">Mekanikerens noter <span class="saved" id="nsaved"></span></label><textarea id="notes" rows="4" placeholder="Hvad blev fundet og lavet?">${esc(j.mechanic_notes || '')}</textarea></div>
+   <div class="box"><h3>Tidsstempling · i alt ${dur(jobMs(j))} t</h3>
+     ${canStamp ? `<button class="btn" id="tstart" style="width:100%">▶ Start tid på denne bil</button>` : `<p class="who" style="margin:0">${j.status === 'ny' ? 'Bookingen skal bekræftes, før der kan stemples tid.' : 'Opgaven er afsluttet.'}</p>`}
+     ${log.length ? `<table class="parts" style="margin-top:10px">${log.map(l => { const s0 = new Date(l.started_at); return `<tr><td>${esc(wName(l.worker_id))}</td><td>${s0.getDate()}/${s0.getMonth()+1} ${hm(s0)}–${l.ended_at ? hm(l.ended_at) : 'nu'}</td><td class="n">${dur(ms(l.started_at, l.ended_at))}</td><td>${l.ended_at ? '' : `<button class="btn dark" data-stop="${l.worker_id}" style="padding:6px 12px;min-height:34px;font-size:12px">Stop</button>`}</td></tr>`; }).join('')}</table>` : ''}</div>
+   <div class="box"><h3>Dele</h3>
+     ${parts.length ? `<table class="parts">${parts.map(p => `<tr><td>${esc(p.name)}</td><td class="n">${kr(p.qty)} stk</td><td class="n">${kr(p.qty * p.unit_price)} kr</td><td><button data-dp="${p.id}" aria-label="Fjern">✕</button></td></tr>`).join('')}<tr><td colspan="2"><b>I alt dele</b></td><td class="n"><b>${kr(tot)} kr</b></td><td></td></tr></table>` : '<p class="who" style="margin:0">Ingen dele endnu.</p>'}
+     <div class="addp"><input id="pn" placeholder="Del"><input id="pq" inputmode="decimal" placeholder="Antal" value="1"><input id="pp" inputmode="decimal" placeholder="Pris"><button class="btn dark" id="pa">Tilføj</button></div></div>
+   ${boss() ? `<div class="row"><button class="btn" id="cp">Kopiér til AD Manager</button></div>
+   <p class="who" style="margin:0;text-align:center">Kopierer kunde, bil, opgave, noter, timer og dele som tekst til arbejdskortet i AD Manager.</p>
+   ${j.status !== 'ny' ? '<button class="btn ghost" id="cancel">Annullér opgaven</button>' : ''}` : ''}
+  </div>`;
+  $('sheet').hidden = false;
+  if (boss() && !(j.customer_id in EMAIL)) rpc('customer_email', {p_customer: j.customer_id}).then(m => { EMAIL[j.customer_id] = m || null; if (open === j.id) sheet(JOBS.get(j.id) || j); }).catch(() => {});
+}
+function mailto(j, mail){
+  const d = new Date(j.starts_at), plate = j.vehicles?.plate || '';
+  const sub = j.status === 'klar' ? `Din bil er klar – ${plate}` : `Bekræftelse af din tid hos Rs-Service`;
+  const body = j.status === 'klar'
+    ? `Hej ${j.customers?.name || ''}\n\nDin bil (${plate}) er klar til afhentning.\n\nVenlig hilsen\nRs-Service\n+45 6012 2222`
+    : `Hej ${j.customers?.name || ''}\n\nTak for din booking. Vi bekræfter hermed din tid ${dayLabel(d)} kl. ${hm(d)} til ${(j.services || []).join(', ')} på ${plate}.\n\nVenlig hilsen\nRs-Service\n+45 6012 2222`;
+  return `mailto:${enc(mail)}?subject=${enc(sub)}&body=${enc(body)}`;
+}
+function sheetNew(){
+  open = null;
+  $('panel').innerHTML = `<div class="phead"><h2>Ny opgave</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
+  <div class="pbody"><div class="box">
+   <div class="grid2"><div><label for="nd">Dato</label><input id="nd" type="date" value="${sel}"></div><div><label for="nt">Tid</label><input id="nt" type="time" value="08:00" step="900"></div></div>
+   <label for="npl">Nummerplade</label><input id="npl" placeholder="AB 12 345" autocapitalize="characters">
+   <label for="ncar">Bil (mærke og model)</label><input id="ncar" placeholder="fx VW Passat 2.0 TDI">
+   <div class="grid2"><div><label for="nn">Kundens navn</label><input id="nn" autocomplete="off"></div><div><label for="nph">Telefon</label><input id="nph" type="tel"></div></div>
+   <label for="nem">E-mail (valgfri)</label><input id="nem" type="email" autocomplete="off">
+   <label>Ydelser</label><div class="svcpick" id="nsv">${SVC.map(s => `<button data-sv="${esc(s.name)}" data-min="${s.minutes}" aria-pressed="false">${esc(s.name)}</button>`).join('')}</div>
+   <label for="nmin">Varighed (minutter)</label><input id="nmin" inputmode="numeric" value="60">
+   <label for="nm">Beskrivelse</label><textarea id="nm" rows="2" placeholder="Hvad har kunden sagt?"></textarea>
+   <p class="err" id="nerr"></p>
+   <button class="btn" id="nsave" style="width:100%">Opret opgave</button></div></div>`;
+  $('sheet').hidden = false;
+}
+function closeAll(){ $('sheet').hidden = true; $('pin').hidden = true; open = null; PD = null; }
+
+// ---------- Pinkode ----------
+let PD = null;  // {mode:'job_start'|'job_stop'|'in'|'out'|'set', job, worker, digits}
+function pinOpen(o){ PD = {digits:'', err:'', ...o}; pinDraw(); $('pin').hidden = false; }
+function pinDraw(){
+  const title = {job_start:'Start tid', job_stop:'Stop tid', in:'Mød ind', out:'Gå hjem', set:'Ny pinkode'}[PD.mode];
+  if (!PD.worker){
+    const ws = activeW();
+    $('pindlg').innerHTML = `<h2>${title}</h2><p class="who" style="margin:0">Hvem er du?</p><div class="names">${ws.map(w => `<button class="btn ${w.has_pin ? 'dark' : 'ghost'}" data-pw="${w.id}">${esc(w.name)}</button>`).join('')}</div>
+      <button class="btn ghost" id="pcancel" style="width:100%;margin-top:14px">Annullér</button>`;
+    return;
+  }
+  const w = W.find(x => x.id === PD.worker);
+  $('pindlg').innerHTML = `<h2>${title}</h2><p class="who" style="margin:0">${PD.mode === 'set' ? `Vælg en 4-cifret pinkode til <b>${esc(w?.name)}</b>` : `<b>${esc(w?.name)}</b> – tast din pinkode`}</p>
+    <div class="dots">${[0,1,2,3].map(i => `<i class="${i < PD.digits.length ? 'on' : ''}"></i>`).join('')}</div>
+    <p class="perr" role="alert">${esc(PD.err)}</p>
+    <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="c" aria-label="Annullér" style="font-size:16px">Annullér</button><button data-k="0">0</button><button data-k="b" aria-label="Slet">⌫</button></div>`;
+}
+async function pinSubmit(){
+  const {mode, job, worker, digits} = PD;
+  PD.err = 'Vent…'; pinDraw();
+  try {
+    let err = null;
+    if (mode === 'set'){ await rpc('set_worker_pin', {p_worker:worker, p_pin:digits}); }
+    else if (mode === 'job_start') err = await rpc('stamp_job_start', {p_worker:worker, p_pin:digits, p_job:job});
+    else if (mode === 'job_stop')  err = await rpc('stamp_job_stop',  {p_worker:worker, p_pin:digits});
+    else if (mode === 'in')        err = await rpc('shift_in',        {p_worker:worker, p_pin:digits});
+    else if (mode === 'out')       err = await rpc('shift_out',       {p_worker:worker, p_pin:digits});
+    if (err){ PD.err = err; PD.digits = ''; pinDraw(); return; }
+    const name = wName(worker);
+    $('pin').hidden = true; PD = null;
+    toast({set:`Pinkode gemt for ${name}`, job_start:`Tid startet – ${name}`, job_stop:`Tid stoppet – ${name}`, in:`${name} er mødt ind`, out:`${name} er gået hjem`}[mode]);
+    await refresh();
+  } catch(e) { PD.err = e.message; PD.digits = ''; pinDraw(); }
+}
+
+// ---------- Gem felter på arbejdskortet ----------
+const timers = {};
+function saveLater(key, fn){ clearTimeout(timers[key]); timers[key] = setTimeout(fn, 800); }
+const cur = () => JOBS.get(open);
+
+// ---------- Timer til løn ----------
+async function hours(){
+  const f = $('hf').value, t = $('ht').value; if (!f || !t) throw new Error('Vælg fra og til');
+  const a = new Date(f + 'T00:00'), b = addD(new Date(t + 'T00:00'), 1);
+  const rows = await get(`/shifts?select=worker_id,started_at,ended_at&started_at=gte.${enc(a.toISOString())}&started_at=lt.${enc(b.toISOString())}&order=started_at`);
+  return {f, t, rows};
+}
+
+// ---------- Klik ----------
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'lf') return; e.preventDefault();
+  const u = $('lu').value.trim().toLowerCase(), p = $('lp').value;
+  const email = u.includes('@') ? u : u.replace(/æ/g,'ae').replace(/ø/g,'oe').replace(/å/g,'aa').replace(/[^a-z0-9._-]/g,'') + '@rs-service.app';
+  $('lerr').textContent = 'Logger ind…';
+  try { keep(await authPost('/token?grant_type=password', {email, password:p})); await start(); }
+  catch(err) { saveSes(null); if ($('lerr')) $('lerr').textContent = err.message; }
+});
+document.addEventListener('click', async e => {
+  const t = e.target, q = s => t.closest(s);
+  try {
+    // pinkode-dialog
+    if (q('[data-pw]')){ PD.worker = +q('[data-pw]').dataset.pw; pinDraw(); return; }
+    if (q('[data-k]')){ const k = q('[data-k]').dataset.k;
+      if (k === 'c'){ $('pin').hidden = true; PD = null; return; }
+      if (k === 'b') PD.digits = PD.digits.slice(0, -1); else if (PD.digits.length < 4) PD.digits += k;
+      PD.err = ''; pinDraw(); if (PD.digits.length === 4) pinSubmit(); return; }
+    if (t.id === 'pcancel' || t.id === 'pin'){ $('pin').hidden = true; PD = null; return; }
+
+    if (t.id === 'who'){ if (SES) fetch(AUTH + '/logout', {method:'POST', headers:{apikey:CFG.key, Authorization:'Bearer ' + SES.at}}).catch(() => {}); loggedOut(); return; }
+    if (q('[data-v2]')){ V = 'shop'; closeAll(); render(); return; }
+    if (q('.tab[data-v]')){ V = q('.tab[data-v]').dataset.v; render(); return; }
+    if (q('[data-d]')){ sel = q('[data-d]').dataset.d; render(); return; }
+    if (t.id === 'pw' || t.id === 'nw'){ wk = addD(wk, t.id === 'pw' ? -7 : 7); sel = iso(wk); await refresh(); return; }
+    if (q('[data-j]')){ const j = JOBS.get(+q('[data-j]').dataset.j); if (j) sheet(j); return; }
+    if (t.id === 'add'){ sheetNew(); return; }
+    if (t.id === 'cl' || t.id === 'sheet'){ closeAll(); render(); return; }
+    if (q('[data-in]')){ pinOpen({mode:'in', worker:+q('[data-in]').dataset.in}); return; }
+    if (q('[data-out]')){ pinOpen({mode:'out', worker:+q('[data-out]').dataset.out}); return; }
+    if (t.id === 'tstart'){ pinOpen({mode:'job_start', job:open}); return; }
+    if (q('[data-stop]')){ pinOpen({mode:'job_stop', worker:+q('[data-stop]').dataset.stop}); return; }
+    if (q('[data-setpin]')){ pinOpen({mode:'set', worker:+q('[data-setpin]').dataset.setpin}); return; }
+
+    // arbejdskort
+    if (q('[data-s]') && !q('[data-s]').disabled){ const j = cur(), s = q('[data-s]').dataset.s; if (s === j.status) return;
+      await patch(`/jobs?id=eq.${j.id}`, {status:s}); toast(stOf(s)[1]); await refresh(); if (!JOBS.has(j.id)) closeAll(); return; }
+    if (t.id === 'confirm'){ const j = cur(); await patch(`/jobs?id=eq.${j.id}`, {status:'bekraeftet'}); toast('Booking bekræftet'); await refresh(); return; }
+    if (t.id === 'cancel'){ if (t.dataset.sure !== '1'){ t.dataset.sure = '1'; t.textContent = 'Tryk igen for at bekræfte'; return; }
+      const j = cur(); await patch(`/jobs?id=eq.${j.id}`, {status:'annulleret'}); toast('Opgaven er annulleret'); closeAll(); await refresh(); return; }
+    if (q('[data-dp]')){ await api('DELETE', `/job_parts?id=eq.${q('[data-dp]').dataset.dp}`); await refresh(); return; }
+    if (t.id === 'pa'){ const n = $('pn').value.trim(), qty = num($('pq').value), pr = num($('pp').value);
+      if (!n || !(qty > 0) || !(pr >= 0)){ toast('Udfyld del, antal og pris'); return; }
+      await api('POST', '/job_parts', {job_id:open, name:n, qty, unit_price:pr}, 'return=minimal'); await refresh(); return; }
+    if (t.id === 'cp'){ const j = cur(), v = j.vehicles || {}, c = j.customers || {}, parts = j.job_parts || [], m = EMAIL[j.customer_id];
+      const tot = parts.reduce((a, p) => a + p.qty * p.unit_price, 0);
+      const txt = [`Kunde: ${c.name}, tlf. ${c.phone}${m ? ', ' + m : ''}`, `Bil: ${v.plate || ''}${v.make_model ? ' – ' + v.make_model : ''}${v.year ? ' (' + v.year + ')' : ''}${j.km ? ', ' + j.km + ' km' : ''}`,
+        `Opgave: ${(j.services || []).join(', ')}${j.new_tires ? ' · Nye dæk' + (j.tire_size ? ' ' + j.tire_size : '') : ''}`, j.customer_message ? `Kundens besked: ${j.customer_message}` : '',
+        j.mechanic_notes ? `Noter: ${j.mechanic_notes}` : '', `Timer: ${dur(jobMs(j))}`, ...parts.map(p => `Del: ${p.name} – ${kr(p.qty)} stk à ${kr(p.unit_price)} kr`), parts.length ? `Dele i alt: ${kr(tot)} kr` : ''].filter(Boolean).join('\n');
+      navigator.clipboard.writeText(txt).then(() => toast('Kopieret – sæt ind i AD Manager'), () => toast('Kunne ikke kopiere her')); return; }
+
+    // ny opgave
+    if (q('[data-sv]')){ const b = q('[data-sv]'); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+      const sum = [...document.querySelectorAll('#nsv [aria-pressed=true]')].reduce((a, x) => a + +x.dataset.min, 0); if (sum) $('nmin').value = sum; return; }
+    if (t.id === 'nsave'){ const g = id => $(id).value.trim(), svs = [...document.querySelectorAll('#nsv [aria-pressed=true]')].map(b => b.dataset.sv);
+      if (!g('nd') || !g('nt') || !g('npl') || !g('nn') || !g('nph') || !svs.length){ $('nerr').textContent = 'Udfyld dato, tid, nummerplade, navn, telefon og mindst én ydelse.'; return; }
+      $('nerr').textContent = 'Gemmer…';
+      try { await rpc('create_manual_job', {p_name:g('nn'), p_phone:g('nph'), p_email:g('nem') || null, p_plate:g('npl'), p_make_model:g('ncar') || null, p_services:svs,
+              p_starts_at:new Date(`${g('nd')}T${g('nt')}`).toISOString(), p_minutes:parseInt(g('nmin'), 10) || 60, p_message:g('nm') || null}); }
+      catch(err) { $('nerr').textContent = err.message; return; }
+      sel = g('nd'); wk = monday(new Date(sel + 'T12:00')); V = 'cal'; closeAll(); toast('Opgave oprettet'); await refresh(); return; }
+
+    // indstillinger
+    if (q('[data-act]')){ const w = W.find(x => x.id === +q('[data-act]').dataset.act); await patch(`/workers?id=eq.${w.id}`, {active:!w.active}); toast(w.name + (w.active ? ' er deaktiveret' : ' er aktiv igen')); await refresh(); return; }
+    if (t.id === 'nwadd'){ const n = $('nwname').value.trim(); if (n.length < 2){ toast('Skriv et navn'); return; } await api('POST', '/workers', {name:n}, 'return=minimal'); toast(n + ' er tilføjet – sæt en pinkode'); await refresh(); return; }
+    if (t.id === 'hshow' || t.id === 'hcsv'){ const {f, t:to, rows} = await hours();
+      const per = {}; for (const r of rows) per[r.worker_id] = (per[r.worker_id] || 0) + ms(r.started_at, r.ended_at);
+      if (t.id === 'hshow'){ $('hout').innerHTML = rows.length ? `<table class="parts" style="margin-top:10px">${Object.entries(per).map(([w, m]) => `<tr><td>${esc(wName(+w))}</td><td class="n">${dur(m)} t</td></tr>`).join('')}</table>${rows.some(r => !r.ended_at) ? '<p class="who" style="margin:6px 0 0">Nogen er stadig mødt ind – deres tid tæller til nu.</p>' : ''}` : '<p class="who">Ingen mødetid i perioden.</p>'; return; }
+      const dec = m => (m / 36e5).toFixed(2).replace('.', ',');
+      const lines = ['Medarbejder;Dato;Mødt ind;Gået hjem;Timer', ...rows.map(r => { const s = new Date(r.started_at); return [wName(r.worker_id), iso(s), hm(s), r.ended_at ? hm(r.ended_at) : 'ikke stemplet ud', dec(ms(r.started_at, r.ended_at))].join(';'); }),
+        '', 'Total;;;;', ...Object.entries(per).map(([w, m]) => `${wName(+w)};;;;${dec(m)}`)];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'}));
+      a.download = `timer_${f}_til_${to}.csv`; document.body.append(a); a.click(); a.remove(); return; }
+    if (q('[data-delc]')){ await api('DELETE', `/closed_days?id=eq.${q('[data-delc]').dataset.delc}`); toast('Lukkedage fjernet'); loadClosed(); return; }
+    if (t.id === 'cladd'){ const a = $('cl1').value, b = $('cl2').value || a, l = $('cl3').value.trim() || 'Lukket';
+      if (!a || b < a){ toast('Vælg gyldige datoer'); return; }
+      await api('POST', '/closed_days', {label:l, from_date:a, to_date:b}, 'return=minimal'); toast('Lukkedage tilføjet'); $('cl1').value = $('cl2').value = $('cl3').value = ''; loadClosed(); return; }
+  } catch(err) { toast(err.message); }
+});
+document.addEventListener('input', e => {
+  const j = cur(); if (!j || $('sheet').hidden) return; const id = e.target.id, val = e.target.value;
+  if (id === 'notes'){ j.mechanic_notes = val; $('nsaved').textContent = '';
+    saveLater('notes', () => patch(`/jobs?id=eq.${j.id}`, {mechanic_notes:val || null}).then(() => { if ($('nsaved')) $('nsaved').textContent = '✓ gemt'; }, err => toast(err.message))); }
+  if (id === 'km'){ const k = parseInt(val.replace(/\D/g,''), 10); j.km = isNaN(k) ? null : k; saveLater('km', () => patch(`/jobs?id=eq.${j.id}`, {km:j.km}).catch(err => toast(err.message))); }
+  if ((id === 'mm' || id === 'yr') && j.vehicles?.id){ const v = j.vehicles;
+    if (id === 'mm') v.make_model = val; else { const y = parseInt(val, 10); v.year = y > 1900 && y < 2100 ? y : null; }
+    saveLater('veh', () => patch(`/vehicles?id=eq.${v.id}`, {make_model:v.make_model || null, year:v.year}).catch(err => toast(err.message))); }
+});
+document.addEventListener('keydown', e => {
+  if (!$('pin').hidden && PD?.worker){ if (/^[0-9]$/.test(e.key) && PD.digits.length < 4){ PD.digits += e.key; PD.err = ''; pinDraw(); if (PD.digits.length === 4) pinSubmit(); }
+    else if (e.key === 'Backspace'){ PD.digits = PD.digits.slice(0, -1); pinDraw(); } }
+  if (e.key === 'Escape'){ if (!$('pin').hidden){ $('pin').hidden = true; PD = null; } else if (!$('sheet').hidden){ closeAll(); render(); } }
+});
+
+async function start(){
+  try {
+    const r = await get(`/staff?select=name,role,active&id=eq.${SES.uid}`); ME = r[0]?.active ? r[0] : null;
+    if (ME) await load();
+  } catch(e) { toast(e.message); }
+  render();
+}
+render(); if (SES) start();
+setInterval(() => {
+  if (!ME || !$('pin').hidden) return; const a = document.activeElement?.tagName;
+  if (a === 'INPUT' || a === 'TEXTAREA' || V === 'admin') { hdr(); return; }
+  refresh();
+}, 60000);
+}
+</script>
+</body>
+</html>
