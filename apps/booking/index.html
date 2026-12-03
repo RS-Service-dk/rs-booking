@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Rs-Service">
+<title>Rs-Service booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Open+Sans:wght@400;600&family=Inter:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lokalt værksted, venligt og direkte — som rs-service.nu
+   IDEA: et arbejdskort fra værkstedet, udfyldt trin for trin
+   PICTURE: selve bookingformularen med nummerplade og tidsvælger
+   COLOUR and TYPE: sort + værkstedsorange #F2AA47 (fra hjemmesiden); Outfit / Open Sans / Inter-knapper
+   LAYOUT: orange topbar, sort header, gradient-hero, ét kort i midten */
+:root{color-scheme:light dark;--or:#F2AA47;--or2:#EFA647;--blk:#000;--bg:light-dark(#E3EAF2,#0b0b0b);--card:light-dark(#fff,#161616);--ink:light-dark(#060E03,#f3f3f3);--mut:light-dark(#5b6168,#a3a3a3);--line:light-dark(#dfe4ea,#2c2c2c);--chip:light-dark(#f4f6f8,#1f1f1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Open Sans",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Helvetica,Arial,sans-serif;font-weight:500;margin:0;line-height:1.1;text-wrap:balance}
+.top{background:var(--or);color:#000;font-size:13px;padding:calc(5px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 5px max(5vw,16px,env(safe-area-inset-left));display:flex;gap:18px;flex-wrap:wrap}
+.top span{white-space:nowrap}
+header{background:#000;padding:14px max(5vw,16px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--or);font:600 22px Outfit,sans-serif;text-decoration:none}
+.logo svg{width:38px;height:30px}
+header nav{color:#fff;font:600 13px Inter,sans-serif;display:flex;gap:18px;flex-wrap:wrap}
+header nav b{color:var(--or)}
+.hero{background:#000 linear-gradient(343deg,var(--or2) 0%,rgba(0,0,0,.7) 75%);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px) 120px}
+.hero .in{max-width:880px;margin:auto}
+.hero h1{font-size:clamp(32px,5vw,50px);color:var(--or);font-weight:600}
+.hero p{max-width:56ch;margin:10px 0 0;opacity:.92}
+main{max-width:880px;margin:-92px auto 48px;padding:0 max(3vw,12px)}
+.card{background:var(--card);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.18);overflow:clip}
+.steps{display:flex;background:#000;color:#bbb;font:600 13px Inter,sans-serif;overflow-x:auto}
+.steps div{flex:1 0 auto;padding:14px 16px;border-bottom:3px solid transparent;white-space:nowrap;text-align:center}
+.steps .on{color:var(--or);border-color:var(--or)}.steps .done{color:#fff}
+.body{padding:clamp(20px,4vw,40px)}
+.body h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.hint{color:var(--mut);margin:0 0 22px;font-size:15px}
+.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.svc button{all:unset;cursor:pointer;border:2px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;background:var(--card)}
+.svc button:focus-visible,.slot:focus-visible,.day:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.svc button[aria-pressed=true]{border-color:var(--or);background:color-mix(in srgb,var(--or) 12%,var(--card))}
+.sub{margin-top:14px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--or) 12%,var(--card));border:2px solid var(--or)}
+.svc svg{flex:none;width:34px;height:34px;stroke:var(--or);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.svc b{display:block;font:600 16px Outfit,sans-serif}.svc small{color:var(--mut);font-size:13px}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+input,textarea{width:100%;font:16px "Open Sans",sans-serif;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:48px}
+input:focus,textarea:focus{outline:none;border-color:var(--or)}
+.plate{display:flex;max-width:340px;border:3px solid #111;border-radius:10px;overflow:hidden;background:#fff}
+.plate .eu{background:#1d3fa8;color:#fff;font:700 13px Inter,sans-serif;width:40px;display:grid;place-items:center;padding-top:16px;position:relative}
+.plate .eu:before{content:"★";position:absolute;top:4px;color:#ffd200;font-size:12px}
+.plate input{border:0;border-radius:0;font:700 30px/1 "Inter",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#111;background:#fff;padding:10px 12px}
+.carinfo{margin-top:10px;font-size:14px;color:var(--mut);min-height:22px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 16px}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.day{all:unset;cursor:pointer;scroll-snap-align:start;flex:none;width:72px;text-align:center;border:2px solid var(--line);border-radius:14px;padding:10px 0}
+.day small{display:block;color:var(--mut);font-size:13px}.day b{font:600 22px Outfit,sans-serif}
+.day[aria-pressed=true]{background:#000;color:var(--or);border-color:#000}.day[aria-pressed=true] small{color:#ddd}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:16px}
+.slot{all:unset;cursor:pointer;text-align:center;border:2px solid var(--line);border-radius:100px;padding:11px 0;font:600 15px Inter,sans-serif;white-space:nowrap}
+.slot[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#000}
+.slot:disabled{opacity:.35;text-decoration:line-through;cursor:not-allowed}
+.check{display:flex;gap:12px;align-items:flex-start;margin-top:18px;font-weight:400;font-size:15px;cursor:pointer}
+.check input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--or);margin-top:2px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px clamp(20px,4vw,40px);border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{font:700 14px Inter,sans-serif;text-transform:uppercase;border:0;border-radius:100px;padding:14px 26px;min-height:48px;cursor:pointer;background:var(--or);color:#000}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible{outline:3px solid #000;outline-offset:2px}
+.sum{color:var(--mut);font-size:14px}
+.err{color:#c0392b;font-size:14px;margin-top:6px;min-height:20px}
+dl{display:grid;grid-template-columns:9em 1fr;gap:8px 14px;margin:0}
+dt{color:var(--mut)}dd{margin:0;font-weight:600}
+.ok{display:flex;gap:16px;align-items:center;margin-bottom:22px}
+.ok svg{flex:none;width:56px;height:56px}
+.err{color:#c0392b;font-weight:600;margin-top:14px}
+.day:disabled{opacity:.35;cursor:not-allowed}
+.note{font-size:13px;color:var(--mut);text-align:center;margin:14px 0 0}
+@media(max-width:600px){header nav{display:none}dl{grid-template-columns:1fr}dd{margin-bottom:6px}
+.hero{padding-bottom:104px}.hero p{font-size:15px}main{margin-top:-80px;padding:0 8px}.card{border-radius:18px}
+.foot{position:sticky;bottom:0;z-index:2;background:var(--card);box-shadow:0 -6px 18px rgba(0,0,0,.08);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.foot .sum{order:-1;width:100%;text-align:center;font-size:13px}.foot .btn{flex:1}.foot>span:empty{display:none}
+.top{justify-content:center}.slots{grid-template-columns:repeat(3,1fr)}.day{width:64px}}
+@media(prefers-reduced-motion:no-preference){.body{animation:in .25s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<div class="top"><span>☎ +45 6012 2222</span><span>✉ kontakt@rs-service.nu</span></div>
+ <header>
+  <a class="logo" href="#"><svg viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M10 9h22l4 5h5v4h4v-4M10 9v4H6v6H2M10 9V5h12M41 26v-8M6 19v6h4l4 6h20l7-5"/><path d="M26 11l-6 9h6l-3 7" stroke-width="2.8"/></svg>Rs - Service</a>
+  <nav><span>FORSIDE</span><span>LÅNEBIL</span><span>VI TILBYDER</span><b>BOOK TID</b></nav>
+</header>
+<section class="hero"><div class="in">
+  <h1>Book tid på værkstedet</h1>
+  <p>Vælg hvad bilen skal have lavet, og find en tid der passer dig. Du får en bekræftelse, når vi har set din booking.</p>
+</div></section>
+
+<main>
+  <div class="card">
+    <div class="steps" id="steps"></div>
+    <div class="body" id="body"></div>
+    <div class="foot" id="foot"></div>
+  </div>
+</main>
+
+<script>
+// Offentlig Supabase-nøgle: må gerne stå i koden. Databasens regler bestemmer, hvad den kan.
+window.RS_CONFIG = {
+  url: 'https://phlggwstoaawvsajtill.supabase.co',
+  key: 'sb_publishable_fEzrBxc3UpfEQ-nPyPOh-g_q2bohMLl'
+};
+</script>
+<script>
+{
+const CFG = window.RS_CONFIG;
+const API = CFG.url + '/rest/v1';
+const H = {apikey: CFG.key, 'Content-Type': 'application/json'};
+const rpc = (fn, body) => fetch(`${API}/rpc/${fn}`, {method: 'POST', headers: H, body: JSON.stringify(body)})
+  .then(async r => { const t = await r.text(); const j = t ? JSON.parse(t) : null; if (!r.ok) throw new Error(j?.message || 'Der skete en fejl'); return j; });
+const get = path => fetch(`${API}/${path}`, {headers: H}).then(r => { if (!r.ok) throw new Error('Kunne ikke hente data'); return r.json(); });
+
+const I = {
+ svc:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+ oil:'<path d="M4 9h9l3 3h4l-3 7H4z"/><path d="M7 9V6h4"/><path d="M20 4c0 2-1.5 3-1.5 4.2a1.5 1.5 0 0 0 3 0C21.5 7 20 6 20 4z"/>',
+ tire:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+ ac:'<path d="M12 2v20M4 7l16 10M20 7L4 17"/><path d="M9 3l3 3 3-3M9 21l3-3 3 3"/>',
+ brake:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M5 7a9 9 0 0 1 6-4"/><rect x="15" y="5" width="4" height="7" rx="1"/>',
+ diag:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M6 13l3-4 3 3 3-5 3 4"/><path d="M9 21h6M12 17v4"/>',
+ syn:'<path d="M9 12l2 2 4-4"/><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+ fix:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'
+};
+const icon = n => { n = n.toLowerCase();
+  return /olie/.test(n)?'oil':/dæk|hjul/.test(n)?'tire':/air|klima/.test(n)?'ac':/brems/.test(n)?'brake':/diagnos|fejl/.test(n)?'diag':/syn/.test(n)?'syn':/service/.test(n)?'svc':'fix'; };
+const isTire = n => /dæk|hjul/i.test(n);
+
+let SV = [], SLOTS = [];
+const S = {step:0, sel:new Set(), plate:'', km:'', day:null, time:null, loan:false, name:'', phone:'', email:'', msg:'', ok:false, newtires:false, tiresize:'', sending:false, bookingNo:null, err:''};
+const NAMES = ['Ydelse','Bil','Tid','Kontakt','Bekræft'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svByName = n => SV.find(s => s.name === n);
+const mins = () => [...S.sel].reduce((a, n) => a + (svByName(n)?.minutes || 0), 0);
+const fmtM = m => m >= 60 ? `${Math.floor(m/60)} t${m%60 ? ' '+m%60+' min' : ''}` : m + ' min';
+const DOW = ['søn','man','tir','ons','tor','fre','lør'], MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+const dObj = s => new Date(s + 'T12:00:00');
+const dayTxt = s => { const d = dObj(s); return `${DOW[d.getDay()]}dag ${d.getDate()}. ${MON[d.getMonth()]}`; };
+const days = () => [...new Set(SLOTS.map(s => s.day))];
+const hhmm = t => t.slice(0,5);
+const tireOpt = () => ![...S.sel].some(isTire) ? '' : `<div class="sub"><label class="check" style="margin:0"><input type="checkbox" id="newtires" ${S.newtires?'checked':''}> Jeg skal have <b>nye dæk</b> på</label>${S.newtires?`<label for="tiresize">Dækstørrelse (valgfri – står på siden af dækket)</label><input id="tiresize" maxlength="30" placeholder="fx 205/55 R16" value="${esc(S.tiresize)}">`:''}</div>`;
+const svcLabel = n => isTire(n) && S.newtires ? `${esc(n)} – nye dæk${S.tiresize.trim() ? ' ('+esc(S.tiresize.trim())+')' : ''}` : esc(n);
+const plateOk = () => /^[A-ZÆØÅ0-9]{2,8}$/i.test(S.plate.replace(/\s/g,''));
+const valid = () => [
+  S.sel.size > 0,
+  plateOk(),
+  S.day !== null && S.time,
+  S.name.trim().length > 1 && /^\+?[\d ]{8,}$/.test(S.phone.trim()) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email.trim()) && S.ok,
+  !S.sending
+][S.step];
+
+function steps(){ $('steps').innerHTML = NAMES.map((n,i) => `<div class="${i===S.step?'on':i<S.step?'done':''}">${i+1}. ${n}</div>`).join(''); }
+function foot(){
+  if (S.step === 5){ $('foot').innerHTML = `<span class="sum">Booking-nr. ${esc(S.bookingNo)}</span><button class="btn" id="again">Ny booking</button>`; return; }
+  const sum = S.sel.size ? `${S.sel.size} ydelse${S.sel.size>1?'r':''} · ca. ${fmtM(mins())}` : 'Vælg mindst én ydelse';
+  $('foot').innerHTML = `${S.step ? '<button class="btn ghost" id="back">Tilbage</button>' : '<span></span>'}<span class="sum">${sum}</span><button class="btn" id="next" ${valid()?'':'disabled'}>${S.step===4 ? (S.sending ? 'Sender…' : 'Send booking') : 'Videre'}</button>`;
+}
+const V = [
+ () => `<h2>Hvad skal bilen have lavet?</h2><p class="hint">Vælg en eller flere ydelser. Tiderne er vejledende.</p>
+  ${SV.length ? `<div class="svc">${SV.map(s => `<button data-s="${esc(s.name)}" aria-pressed="${S.sel.has(s.name)}"><svg viewBox="0 0 24 24">${I[icon(s.name)]}</svg><span><b>${esc(s.name)}</b><small>${esc(s.description||'')}${s.minutes?` · ca. ${fmtM(s.minutes)}`:''} · ${esc(s.price_text)}</small></span></button>`).join('')}</div><div id="tireopt">${tireOpt()}</div>` : '<p class="hint">Henter ydelser…</p>'}`,
+ () => `<h2>Din bil</h2><p class="hint">Skriv nummerpladen.</p>
+  <label for="plate">Nummerplade</label><div class="plate"><span class="eu">DK</span><input id="plate" maxlength="9" autocomplete="off" placeholder="AB 12 345" value="${esc(S.plate)}"></div>
+  <div class="row2"><div><label for="km">Km-stand (valgfri)</label><input id="km" inputmode="numeric" maxlength="7" placeholder="fx 142000" value="${esc(S.km)}"></div></div>`,
+ () => {
+  const ds = days();
+  if (!ds.length) return `<h2>Hvornår passer det?</h2><p class="hint">${SLOTS.loaded ? 'Der er ingen ledige tider lige nu. Ring på <b style="white-space:nowrap">+45 6012 2222</b>.' : 'Henter ledige tider…'}</p>`;
+  const sl = S.day ? SLOTS.filter(s => s.day === S.day) : [];
+  return `<h2>Hvornår passer det?</h2><p class="hint">Vælg dag og afleveringstidspunkt. Du kan booke fra 2 hverdage frem. Bilen er klar ca. ${fmtM(mins())} efter.</p>
+  <div class="days">${ds.map(k => { const d = dObj(k), any = SLOTS.some(s => s.day===k && s.free); return `<button class="day" data-d="${k}" aria-pressed="${S.day===k}" ${any?'':'disabled'}><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b><small>${MON[d.getMonth()]}</small></button>`; }).join('')}</div>
+  ${S.day === null ? '<p class="hint" style="margin-top:16px">Vælg en dag for at se ledige tider.</p>' : `<div class="slots">${sl.map(s => `<button class="slot" data-t="${s.slot}" aria-pressed="${S.time===s.slot}" ${s.free?'':'disabled aria-label="'+hhmm(s.slot)+' optaget"'}>${hhmm(s.slot)}</button>`).join('')}</div>`}
+  <label class="check"><input type="checkbox" id="loan" ${S.loan?'checked':''}> Jeg vil gerne låne en bil, mens min er på værkstedet</label>`; },
+ () => `<h2>Dine oplysninger</h2><p class="hint">Vi kontakter dig, hvis vi finder mere end aftalt.</p>
+  <div class="row2"><div><label for="name">Navn</label><input id="name" autocomplete="name" maxlength="100" value="${esc(S.name)}"></div>
+  <div><label for="phone">Telefon</label><input id="phone" type="tel" autocomplete="tel" maxlength="20" value="${esc(S.phone)}"></div></div>
+  <label for="email">E-mail (her sender vi bekræftelsen)</label><input id="email" type="email" autocomplete="email" maxlength="200" value="${esc(S.email)}">
+  <label for="msg">Beskriv evt. fejl eller ønsker</label><textarea id="msg" rows="3" maxlength="1000">${esc(S.msg)}</textarea>
+  <label class="check"><input type="checkbox" id="ok" ${S.ok?'checked':''}> Jeg accepterer, at Rs-Service gemmer mine oplysninger for at håndtere bookingen.</label>`,
+ () => `<h2>Tjek din booking</h2><p class="hint">Ser det rigtigt ud? Så tryk “Send booking”.</p>
+  <dl><dt>Ydelser</dt><dd>${[...S.sel].map(svcLabel).join(', ')}</dd>
+  <dt>Bil</dt><dd>${esc(S.plate.toUpperCase())}${S.km?' · '+esc(S.km)+' km':''}</dd>
+  <dt>Aflevering</dt><dd>${dayTxt(S.day)} kl. ${hhmm(S.time)}</dd>
+  <dt>Forventet tid</dt><dd>ca. ${fmtM(mins())}</dd>
+  <dt>Lånebil</dt><dd>${S.loan?'Ja, ønskes':'Nej'}</dd>
+  <dt>Kontakt</dt><dd>${esc(S.name)} · ${esc(S.phone)} · ${esc(S.email)}</dd>
+  ${S.msg?`<dt>Besked</dt><dd>${esc(S.msg)}</dd>`:''}</dl>
+  ${S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:''}`,
+ () => `<div class="ok"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#F2AA47"/><path d="M17 29l7 7 15-16" stroke="#000" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div><h2>Tak, ${esc(S.name.trim().split(' ')[0])}!</h2><p class="hint" style="margin:4px 0 0">Vi har modtaget din booking til ${dayTxt(S.day)} kl. ${hhmm(S.time)}.</p></div></div>
+  <p>Vi bekræfter tiden på mail til <b>${esc(S.email)}</b>. Har du spørgsmål, så ring på <b style="white-space:nowrap">+45 6012 2222</b>.</p>`
+];
+function render(){ steps(); $('body').innerHTML = V[S.step](); foot(); }
+const top = () => window.scrollTo({top:0, behavior:'smooth'});
+
+function loadSlots(){
+  const f = new Date(); const t = new Date(); t.setDate(t.getDate() + 28);
+  const iso = d => d.toISOString().slice(0,10);
+  SLOTS = []; SLOTS.loaded = false;
+  return rpc('booking_slots', {p_from: iso(f), p_to: iso(t)}).then(r => { SLOTS = r || []; SLOTS.loaded = true; })
+    .catch(() => { SLOTS = []; SLOTS.loaded = true; });
+}
+async function send(){
+  S.sending = true; S.err = ''; render();
+  try {
+    const no = await rpc('create_booking', {
+      p_name: S.name.trim(), p_phone: S.phone.trim(), p_email: S.email.trim(),
+      p_plate: S.plate, p_km: S.km ? parseInt(S.km.replace(/\D/g,''), 10) || null : null,
+      p_services: [...S.sel], p_day: S.day, p_slot: S.time,
+      p_message: S.msg.trim() || null, p_new_tires: S.newtires, p_tire_size: S.newtires ? (S.tiresize.trim() || null) : null,
+      p_loan_car: S.loan, p_consent: S.ok
+    });
+    S.bookingNo = 'RS-' + String(no).padStart(5,'0'); S.step = 5;
+  } catch (e) {
+    S.err = e.message + (/ledig/.test(e.message) ? ' Gå tilbage og vælg en anden tid.' : '');
+    if (/ledig/.test(e.message)) { S.time = null; loadSlots(); }
+  }
+  S.sending = false; render(); top();
+}
+
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-s]'), d = e.target.closest('[data-d]'), t = e.target.closest('[data-t]');
+  if (s){ const n = s.dataset.s; S.sel.has(n) ? S.sel.delete(n) : S.sel.add(n); if (![...S.sel].some(isTire)) S.newtires = false; s.setAttribute('aria-pressed', S.sel.has(n)); $('tireopt').innerHTML = tireOpt(); foot(); return; }
+  if (d && !d.disabled){ S.day = d.dataset.d; S.time = null; render(); return; }
+  if (t && !t.disabled){ S.time = t.dataset.t; document.querySelectorAll('.slot').forEach(b => b.setAttribute('aria-pressed', b === t)); foot(); return; }
+  const id = e.target.id;
+  if (id === 'next' && valid()){ if (S.step === 4) send(); else { S.step++; S.err=''; if (S.step === 2 && !SLOTS.loaded) loadSlots().then(render); render(); top(); } }
+  else if (id === 'back'){ S.step--; S.err=''; render(); top(); }
+  else if (id === 'again'){ Object.assign(S, {step:0, sel:new Set(), plate:'', km:'', day:null, time:null, loan:false, msg:'', newtires:false, tiresize:'', bookingNo:null, err:''}); loadSlots(); render(); top(); }
+});
+document.addEventListener('input', e => {
+  const k = e.target.id; if (!(k in S)) return;
+  S[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (k === 'newtires'){ $('tireopt').innerHTML = tireOpt(); if (S.newtires) $('tiresize').focus(); }
+  foot();
+});
+
+render();
+get('services?select=name,description,minutes,price_text&active=eq.true&order=sort')
+  .then(r => { SV = r; if (S.step === 0) render(); })
+  .catch(() => { $('body').innerHTML = '<h2>Booking er midlertidigt ude af drift</h2><p class="hint">Ring venligst på <b style="white-space:nowrap">+45 6012 2222</b>.</p>'; });
+loadSlots().then(() => { if (S.step === 2) render(); });
+}
+</script>
+</body>
+</html>

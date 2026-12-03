@@ -6,7 +6,7 @@ Booking-app, kalender, arbejdskort og tidsstempling til Rs-Service.
 
 | Del | Hvem bruger den | Mappe |
 |---|---|---|
-| Booking-app | Kunderne (uden login) | `apps/booking/` (kommer) |
+| Booking-app | Kunderne (uden login) | `apps/booking/` |
 | Værkstedet: kalender, arbejdskort, tid | Dannie og medarbejdere (med login) | `apps/vaerksted/` (kommer) |
 | Database og regler | Supabase (EU) | `supabase/migrations/` |
 
