@@ -67,3 +67,7 @@ Kunden giver samtykke i appen, og tidspunktet gemmes (`customers.consent_at`). R
   delete from public.customers c where not exists (select 1 from public.jobs j where j.customer_id = c.id);
   ```
 - Åbn for kunderne: `update public.settings set booking_open = true where id = 1;`
+
+## Versionsnummer
+Begge apps viser "Version N" nederst og tjekker hvert minut `apps/version.json`. Er der en nyere version, vises en orange stribe "Ny version klar – tryk for at opdatere".
+Kør `sh tools/set-version.sh` lige før hver commit, så nummeret følger med.
