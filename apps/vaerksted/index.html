@@ -541,7 +541,7 @@ function sheet(j){
      <div class="row"><button class="btn" id="confirm">Bekræft booking</button><button class="btn ghost" id="cancel">Afvis</button></div></div>` : ''}
    <div class="box"><h3>Status</h3><div class="sts">${sts.map(x => `<button class="st" data-s="${x[0]}" style="--c:${x[2]}" aria-pressed="${x[0] === j.status}" ${!boss() && !MECH_ST.includes(x[0]) ? 'disabled' : ''}>${x[1]}</button>`).join('')}</div>
      ${boss() && mail && ['bekraeftet','klar'].includes(j.status) ? `<p style="margin:10px 0 0"><a href="${mailto(j, mail)}">✉ Skriv mail til kunden</a> <span class="who">(${j.status === 'klar' ? 'bilen er klar' : 'tiden er bekræftet'})</span></p>` : ''}</div>
-   ${j.status !== 'ny' ? `<div class="box"><h3>Mekaniker</h3>${boss() ? wSel('aw') : `<p style="margin:0;font-weight:700">${j.worker_id ? esc(wName(j.worker_id)) : 'Ikke fordelt endnu – spørg Dannie'}</p>`}</div>` : ''}
+   ${j.status !== 'ny' ? `<div class="box"><h3>Mekaniker</h3>${boss() && ['cal','new'].includes(V) ? wSel('aw') : `<p style="margin:0;font-weight:700">${j.worker_id ? esc(wName(j.worker_id)) : 'Ikke fordelt endnu – spørg Dannie'}</p>`}</div>` : ''}
    <div class="box"><h3>Kunde</h3><dl><dt>Navn</dt><dd>${esc(c.name)}</dd><dt>Telefon</dt><dd><a href="tel:${esc(String(c.phone || '').replace(/\s/g,''))}">${esc(c.phone)}</a></dd>
      ${boss() ? `<dt>E-mail</dt><dd>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : mail === null ? '—' : 'Henter…'}</dd>` : ''}<dt>Booket via</dt><dd>${j.source === 'app' ? 'Booking-appen' : 'Telefon / manuelt'}</dd></dl></div>
    <div class="box"><h3>Bil</h3><dl><dt>Nummerplade</dt><dd>${esc(v.plate || '—')}</dd></dl>
@@ -682,7 +682,8 @@ document.addEventListener('click', async e => {
       if (iso(d) < iso(new Date())) d = new Date();
       MD = iso(d); const w = monday(d); if (+w !== +wk){ wk = w; await refresh(); } else render(); return; }
     if (q('[data-start]')){ const j = JOBS.get(+q('[data-start]').dataset.start); pinOpen({mode:'job_start', job:j.id, worker:j.worker_id}); return; }
-    if (q('[data-stop]')){ pinOpen({mode:'job_stop', worker:+q('[data-stop]').dataset.stop}); return; }
+    if (q('[data-stop]')){ const w = +q('[data-stop]').dataset.stop; q('[data-stop]').disabled = true;
+      const err = await rpc('stamp_job_stop_nopin', {p_worker:w}); toast(err || `Tid stoppet – ${wName(w)}`); await refresh(); return; }
     if (q('[data-setpin]')){ pinOpen({mode:'set', worker:+q('[data-setpin]').dataset.setpin}); return; }
 
     // arbejdskort
@@ -777,7 +778,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '17', APP_D = '2026-12-04 07:49';
+const APP_V = '18', APP_D = '2026-12-04 08:00';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
