@@ -195,6 +195,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
     <button class="tab" role="tab" data-v="new" aria-selected="false" id="tnew" hidden>Nye bookinger <b id="ncount" hidden></b></button>
     <button class="tab" role="tab" data-v="shop" aria-selected="false">På værkstedet</button>
     <button class="tab" role="tab" data-v="mek" aria-selected="false">Mekanikere</button>
+    <button class="tab" role="tab" data-v="kunder" aria-selected="false" id="tkunder" hidden>Kunder</button>
     <button class="tab" role="tab" data-v="admin" aria-selected="false" id="tadmin" hidden>Indstillinger</button>
   </nav>
 </header>
@@ -268,10 +269,11 @@ const patch = (p, b) => api('PATCH', p, b, 'return=minimal');
 function loggedOut(){ saveSes(null); ME = null; closeAll(); render(); }
 
 // ---------- Data ----------
+let OTHERCARS = {}, KQ = '', CUST = null;
 let ME = null, W = [], JOBS = new Map(), SVC = [], SHIFTS = [], TT = [], CLOSED = [], CLOSED_ALL = [], SET = {open_hours:{}, capacity:2, breaks:[]};
 let V = 'cal', sel = iso(new Date().getDay() % 6 ? new Date() : addD(monday(new Date()), 7)), wk = monday(new Date(sel + 'T12:00')), open = null, EMAIL = {};
 const boss = () => ME?.role === 'owner';
-const JSEL = 'id,starts_at,minutes,status,worker_id,source,services,km,customer_message,new_tires,tire_size,loan_car,mechanic_notes,is_test,customer_id,customers(name,phone),vehicles(id,plate,make_model,year,fuel),job_parts(id,name,qty,unit_price),job_time(id,worker_id,started_at,ended_at)';
+const JSEL = 'id,starts_at,minutes,status,worker_id,source,services,km,customer_message,new_tires,tire_size,loan_car,mechanic_notes,is_test,customer_id,customers(name,phone,company),vehicles(id,plate,make_model,year,fuel),job_parts(id,name,qty,unit_price),job_time(id,worker_id,started_at,ended_at)';
 const wName = id => W.find(w => w.id === id)?.name || '?';
 const activeW = () => W.filter(w => w.active);
 const jobMs = j => (j.job_time || []).reduce((a, l) => a + ms(l.started_at, l.ended_at), 0);
@@ -311,7 +313,7 @@ function card(j){
   return `<button class="job" data-j="${j.id}" style="--c:${s[2]}">
   <div class="t">${hm(d)}<small>${Math.round(j.minutes/6)/10} t</small></div>
   <div><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span>${j.is_test ? '<span class="test">TEST</span>' : ''}<span class="pill" style="--c:${s[2]}">${s[1]}</span></div>
-  <div class="who">${j.worker_id ? `<b>${esc(wName(j.worker_id))}</b> · ` : (j.status === 'ny' ? '' : '<b>Ikke fordelt</b> · ')}${esc(c.name)} · ${esc(c.phone)}${j.source === 'app' ? ' · booket i app' : ''}${run.length ? ' · ⏱ ' + esc(run.join(', ')) : ''}</div>
+  <div class="who">${j.worker_id ? `<b>${esc(wName(j.worker_id))}</b> · ` : (j.status === 'ny' ? '' : '<b>Ikke fordelt</b> · ')}${c.company ? `<b>${esc(c.company)}</b> · ` : ''}${esc(c.name)} · ${esc(c.phone)}${j.source === 'app' ? ' · booket i app' : ''}${run.length ? ' · ⏱ ' + esc(run.join(', ')) : ''}</div>
   <div class="chips">${(j.services || []).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil</span>' : ''}</div></div></button>`;
 }
 // ---------- Kalender (tidsplan) ----------
@@ -444,6 +446,56 @@ function vMek(){
         ${!isToday && list.length ? '<p class="who">Tid kan først startes på dagen.</p>' : ''}</div>
     </div>`;
 }
+// ---------- Kunder (kun ejer) ----------
+function vKunder(){
+  return `<h2 style="font-size:22px;margin:4px 0 12px">Kunder</h2>
+    <input id="ksq" type="search" placeholder="Søg på navn, firma, telefon eller nummerplade" value="${esc(KQ)}" autocomplete="off" style="margin-bottom:14px">
+    <div id="kres"><p class="who">Henter…</p></div>`;
+}
+async function searchCustomers(){
+  const q = KQ.trim().replace(/[,()*%]/g, ''), sel = 'id,name,company,phone,vehicles(id,plate,make_model)';
+  let rows = [];
+  try {
+    if (!q) rows = await get(`/customers?select=${sel}&order=id.desc&limit=30`);
+    else {
+      const digits = q.replace(/\D/g, ''), like = s => enc(`*${s}*`);
+      const ors = [`name.ilike.${like(q)}`, `company.ilike.${like(q)}`];
+      if (digits.length >= 3) ors.push(`phone.ilike.${enc('*' + digits.split('').join('*') + '*')}`);
+      const [a, vs] = await Promise.all([
+        get(`/customers?select=${sel}&or=(${ors.join(',')})&order=name&limit=30`),
+        get(`/vehicles?select=customer_id&plate=ilike.${like(q.replace(/\s/g, '').toUpperCase())}&limit=30`)]);
+      const ids = [...new Set(vs.map(v => v.customer_id).filter(id => id && !a.some(c => c.id === id)))];
+      rows = a.concat(ids.length ? await get(`/customers?select=${sel}&id=in.(${ids.join(',')})`) : []);
+    }
+  } catch(e) { if ($('kres')) $('kres').innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (!$('kres') || V !== 'kunder') return;
+  $('kres').innerHTML = rows.length ? `<div class="list">${rows.map(c => `<button class="job" data-cust="${c.id}" style="--c:var(--or);grid-template-columns:1fr">
+      <div><div class="top">${c.company ? `<b style="font:600 18px Outfit,sans-serif">${esc(c.company)}</b><span class="car">${esc(c.name)}</span>` : `<b style="font:600 18px Outfit,sans-serif">${esc(c.name)}</b>`}<span class="pill" style="--c:#ddd">${(c.vehicles || []).length} bil${(c.vehicles || []).length === 1 ? '' : 'er'}</span></div>
+      <div class="who">${esc(c.phone)}</div>
+      <div class="chips">${(c.vehicles || []).map(v => `<span class="chip"><b>${esc(v.plate)}</b> ${esc(v.make_model || '')}</span>`).join('')}</div></div></button>`).join('')}</div>`
+    : `<div class="empty">${q ? 'Ingen kunder fundet.' : 'Ingen kunder endnu.'}</div>`;
+}
+async function sheetCustomer(id){
+  const r = await get(`/customers?select=id,name,company,phone,created_at,vehicles(id,plate,make_model,year,jobs(id,starts_at,status,services,km,worker_id,is_test))&id=eq.${id}`);
+  const c = r[0]; if (!c) { toast('Kunden findes ikke'); return; }
+  let mail = EMAIL[id]; if (mail === undefined){ try { mail = EMAIL[id] = (await rpc('customer_email', {p_customer:id})) || null; } catch(e) { mail = null; } }
+  CUST = {...c, email:mail}; open = null;
+  const fd = t => { const d = new Date(t); return `${d.getDate()}. ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+  $('panel').innerHTML = `<div class="phead"><h2>${esc(c.company || c.name)}</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
+  <div class="pbody">
+   <div class="box"><h3>Kunde</h3>
+     <div class="grid2"><div><label for="cn">Navn</label><input id="cn" value="${esc(c.name)}"></div><div><label for="cc">Firma</label><input id="cc" value="${esc(c.company || '')}" placeholder="Ingen"></div></div>
+     <div class="grid2"><div><label for="cp2">Telefon</label><input id="cp2" type="tel" value="${esc(c.phone)}"></div><div><label for="cm">E-mail</label><input id="cm" type="email" value="${esc(mail || '')}"></div></div>
+     <div class="row" style="margin-top:10px"><button class="btn dark" id="csave">Gem ændringer</button><a class="btn ghost" href="tel:${esc(String(c.phone).replace(/\s/g, ''))}" style="text-decoration:none">Ring op</a></div>
+     <p class="who" style="margin:8px 0 0">Kunde siden ${fd(c.created_at)}</p></div>
+   ${(c.vehicles || []).map(v => { const js = (v.jobs || []).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
+     return `<div class="box"><div class="top" style="margin-bottom:8px"><span class="plate">${esc(v.plate)}</span><span class="car">${esc(v.make_model || '')}${v.year ? ' · ' + v.year : ''}</span></div>
+       ${js.length ? `<table class="parts">${js.map(j => `<tr><td><button class="link" data-oj="${j.id}">${fd(j.starts_at)}</button></td><td>${esc((j.services || []).join(', '))}${j.km ? ` · ${Number(j.km).toLocaleString('da-DK')} km` : ''}</td><td><span class="pill" style="--c:${stOf(j.status)[2]}">${stOf(j.status)[1]}</span>${j.is_test ? ' <span class="test">TEST</span>' : ''}</td></tr>`).join('')}</table>` : '<p class="who" style="margin:0">Ingen opgaver endnu.</p>'}
+       <button class="btn" data-newfor="${v.id}" style="width:100%;margin-top:10px">+ Ny opgave på ${esc(v.plate)}</button></div>`; }).join('')}
+   <button class="btn ghost" data-newfor="0">+ Ny opgave på en anden bil</button>
+  </div>`;
+  $('sheet').hidden = false;
+}
 function vToday(){
   const k = iso(new Date());
   const mine = j => jobDay(j) === k || MECH_ST.includes(j.status);
@@ -507,7 +559,7 @@ function hdr(){
   $('run').innerHTML = ME && n ? `<button class="btn" data-v2="shop" style="padding:6px 12px;min-height:36px;font-size:12px">⏱ ${n} kører</button>` : '';
   $('who').textContent = SES ? (ME?.name || '') + ' · Log ud' : '';
   document.querySelector('.tabs').hidden = !ME;
-  $('tnew').hidden = $('tadmin').hidden = $('tcal').hidden = document.querySelector('.fab').hidden = !boss();
+  $('tnew').hidden = $('tadmin').hidden = $('tkunder').hidden = $('tcal').hidden = document.querySelector('.fab').hidden = !boss();
   $('ttoday').hidden = !ME || boss();
   const nn = [...JOBS.values()].filter(j => j.status === 'ny').length; $('ncount').textContent = nn; $('ncount').hidden = !nn;
 }
@@ -515,11 +567,12 @@ function render(){
   hdr();
   if (!SES){ $('main').innerHTML = vLogin(); return; }
   if (!ME){ $('main').innerHTML = `<div class="login"><div class="box"><h2>Ikke sat op endnu</h2><p>Din bruger er logget ind, men er ikke tilknyttet værkstedet. Kontakt Michael.</p></div></div>`; return; }
-  if (!boss() && ['cal','new','admin'].includes(V)) V = 'today';
+  if (!boss() && ['cal','new','admin','kunder'].includes(V)) V = 'today';
   if (boss() && V === 'today') V = 'cal';
   document.querySelectorAll('.tab[data-v]').forEach(t => t.setAttribute('aria-selected', t.dataset.v === V));
-  $('main').innerHTML = V === 'mek' ? vMek() : V === 'today' ? vToday() : V === 'cal' ? vCal() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
+  $('main').innerHTML = V === 'kunder' ? vKunder() : V === 'mek' ? vMek() : V === 'today' ? vToday() : V === 'cal' ? vCal() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
   if (V === 'admin') loadClosed();
+  if (V === 'kunder') searchCustomers();
 }
 async function loadClosed(){
   try { CLOSED = await get('/closed_days?select=id,label,from_date,to_date&order=from_date'); } catch(e) { CLOSED = []; }
@@ -544,8 +597,11 @@ function sheet(j){
    <div class="box"><h3>Status</h3><div class="sts">${sts.map(x => `<button class="st" data-s="${x[0]}" style="--c:${x[2]}" aria-pressed="${x[0] === j.status}" ${!boss() && !MECH_ST.includes(x[0]) ? 'disabled' : ''}>${x[1]}</button>`).join('')}</div>
      ${boss() && mail && ['bekraeftet','klar'].includes(j.status) ? `<p style="margin:10px 0 0"><a href="${mailto(j, mail)}">✉ Skriv mail til kunden</a> <span class="who">(${j.status === 'klar' ? 'bilen er klar' : 'tiden er bekræftet'})</span></p>` : ''}</div>
    ${j.status !== 'ny' ? `<div class="box"><h3>Mekaniker</h3>${boss() && ['cal','new'].includes(V) ? wSel('aw') : `<p style="margin:0;font-weight:700">${j.worker_id ? esc(wName(j.worker_id)) : 'Ikke fordelt endnu – spørg Dannie'}</p>`}</div>` : ''}
-   <div class="box"><h3>Kunde</h3><dl><dt>Navn</dt><dd>${esc(c.name)}</dd><dt>Telefon</dt><dd><a href="tel:${esc(String(c.phone || '').replace(/\s/g,''))}">${esc(c.phone)}</a></dd>
-     ${boss() ? `<dt>E-mail</dt><dd>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : mail === null ? '—' : 'Henter…'}</dd>` : ''}<dt>Booket via</dt><dd>${j.source === 'app' ? 'Booking-appen' : 'Telefon / manuelt'}</dd></dl></div>
+   <div class="box"><h3>Kunde</h3><dl>${c.company ? `<dt>Firma</dt><dd><b>${esc(c.company)}</b></dd>` : ''}<dt>Navn</dt><dd>${esc(c.name)}</dd><dt>Telefon</dt><dd><a href="tel:${esc(String(c.phone || '').replace(/\s/g,''))}">${esc(c.phone)}</a></dd>
+     ${boss() ? `<dt>E-mail</dt><dd>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : mail === null ? '—' : 'Henter…'}</dd>` : ''}<dt>Booket via</dt><dd>${j.source === 'app' ? 'Booking-appen' : 'Telefon / manuelt'}</dd></dl>
+     ${boss() ? (() => { const o = (OTHERCARS[j.customer_id] || []).filter(x => x.id !== v.id);
+        return `${o.length ? `<p style="margin:10px 0 0"><b>Kundens andre biler:</b> ${o.map(x => `<span class="plate" style="font-size:12px;padding:1px 6px">${esc(x.plate)}</span> ${esc(x.make_model || '')}`).join(' · ')}</p>` : ''}
+        <button class="btn ghost" data-cust="${j.customer_id}" style="width:100%;margin-top:10px">Se kunden${o.length ? ` og alle ${o.length + 1} biler` : ''}</button>`; })() : ''}</div>
    <div class="box"><h3>Bil</h3><dl><dt>Nummerplade</dt><dd>${esc(v.plate || '—')}</dd></dl>
      <label for="mm">Mærke og model</label><input id="mm" value="${esc(v.make_model || '')}" placeholder="fx VW Golf 1.4 TSI">
      <div class="grid2"><div><label for="yr">Årgang</label><input id="yr" inputmode="numeric" value="${esc(v.year || '')}"></div><div><label for="km">Km-stand</label><input id="km" inputmode="numeric" value="${esc(j.km ?? '')}"></div></div></div>
@@ -563,6 +619,7 @@ function sheet(j){
    ${j.status !== 'ny' ? '<button class="btn ghost" id="cancel">Annullér opgaven</button>' : ''}` : ''}
   </div>`;
   $('sheet').hidden = false;
+  if (boss() && !(j.customer_id in OTHERCARS)){ OTHERCARS[j.customer_id] = []; get(`/vehicles?select=id,plate,make_model&customer_id=eq.${j.customer_id}&order=id`).then(r => { OTHERCARS[j.customer_id] = r; if (open === j.id) sheet(JOBS.get(j.id) || j); }).catch(() => {}); }
   if (boss() && !(j.customer_id in EMAIL)) rpc('customer_email', {p_customer: j.customer_id}).then(m => { EMAIL[j.customer_id] = m || null; if (open === j.id) sheet(JOBS.get(j.id) || j); }).catch(() => {});
 }
 function mailto(j, mail){
@@ -578,10 +635,10 @@ function sheetNew(o = {}){
   $('panel').innerHTML = `<div class="phead"><h2>Ny opgave</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
   <div class="pbody"><div class="box">
    <div class="grid2"><div><label for="nd">Dato</label><input id="nd" type="date" value="${o.date || sel}"></div><div><label for="nt">Tid</label><input id="nt" type="time" value="${o.time || '08:00'}" step="900"></div></div>
-   <label for="npl">Nummerplade</label><input id="npl" placeholder="AB 12 345" autocapitalize="characters">
-   <label for="ncar">Bil (mærke og model)</label><input id="ncar" placeholder="fx VW Passat 2.0 TDI">
-   <div class="grid2"><div><label for="nn">Kundens navn</label><input id="nn" autocomplete="off"></div><div><label for="nph">Telefon</label><input id="nph" type="tel"></div></div>
-   <label for="nem">E-mail (valgfri)</label><input id="nem" type="email" autocomplete="off">
+   <label for="npl">Nummerplade</label><input id="npl" placeholder="AB 12 345" autocapitalize="characters" value="${esc(o.plate || '')}">
+   <label for="ncar">Bil (mærke og model)</label><input id="ncar" placeholder="fx VW Passat 2.0 TDI" value="${esc(o.car || '')}">
+   <div class="grid2"><div><label for="nn">Kundens navn</label><input id="nn" autocomplete="off" value="${esc(o.name || '')}"></div><div><label for="nph">Telefon</label><input id="nph" type="tel" value="${esc(o.phone || '')}"></div></div>
+   <div class="grid2"><div><label for="ncomp">Firma (valgfrit)</label><input id="ncomp" autocomplete="off" value="${esc(o.company || '')}"></div><div><label for="nem">E-mail (valgfri)</label><input id="nem" type="email" autocomplete="off" value="${esc(o.email || '')}"></div></div>
    <label>Ydelser</label><div class="svcpick" id="nsv">${SVC.map(s => `<button data-sv="${esc(s.name)}" data-min="${s.minutes}" aria-pressed="false">${esc(s.name)}</button>`).join('')}</div>
    <label for="nmin">Varighed (minutter)</label><input id="nmin" inputmode="numeric" value="60">
    <label for="nwk">Mekaniker</label><select id="nwk"><option value="">Ikke fordelt endnu</option>${W.filter(w => w.active).map(w => `<option value="${w.id}" ${w.id === o.worker ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>
@@ -672,6 +729,16 @@ document.addEventListener('click', async e => {
       sel = iso(d); const w = monday(d); if (+w !== +wk){ wk = w; await refresh(); } else render(); return; }
     if (q('[data-j]')){ const j = JOBS.get(+q('[data-j]').dataset.j); if (j) sheet(j); return; }
     if (t.id === 'add'){ sheetNew(); return; }
+    if (q('[data-cust]')){ await sheetCustomer(+q('[data-cust]').dataset.cust); return; }
+    if (q('[data-oj]')){ const id = +q('[data-oj]').dataset.oj; let j = JOBS.get(id);
+      if (!j){ const r = await get(`/jobs?select=${JSEL}&id=eq.${id}`); j = r[0]; if (j) JOBS.set(j.id, j); }
+      if (j) sheet(j); return; }
+    if (q('[data-newfor]')){ const v = (CUST.vehicles || []).find(x => x.id === +q('[data-newfor]').dataset.newfor) || {};
+      sheetNew({name:CUST.name, phone:CUST.phone, email:CUST.email || '', company:CUST.company || '', plate:v.plate || '', car:v.make_model || ''}); return; }
+    if (t.id === 'csave'){ const g = id => $(id).value.trim();
+      if (g('cn').length < 2 || g('cp2').replace(/\D/g, '').length < 8){ toast('Udfyld navn og telefon'); return; }
+      await patch(`/customers?id=eq.${CUST.id}`, {name:g('cn'), company:g('cc') || null, phone:g('cp2'), email:g('cm').toLowerCase() || null});
+      EMAIL[CUST.id] = g('cm').toLowerCase() || null; toast('Kunden er gemt'); await sheetCustomer(CUST.id); refresh(); return; }
     // Tryk på et tomt felt i kalenderen -> ny opgave med dato, tid og mekaniker udfyldt
     if (t.classList?.contains('pick') || (q('.col.pick') && !q('.blk') && (t.classList?.contains('hl') || t.classList?.contains('brk')))){
       const c = q('.col.pick'), r = c.getBoundingClientRect(), from = +c.dataset.from, px = +c.dataset.px;
@@ -719,7 +786,7 @@ document.addEventListener('click', async e => {
       if (!g('nd') || !g('nt') || !g('npl') || !g('nn') || !g('nph') || !svs.length){ $('nerr').textContent = 'Udfyld dato, tid, nummerplade, navn, telefon og mindst én ydelse.'; return; }
       $('nerr').textContent = 'Gemmer…';
       try { await rpc('create_manual_job', {p_name:g('nn'), p_phone:g('nph'), p_email:g('nem') || null, p_plate:g('npl'), p_make_model:g('ncar') || null, p_services:svs,
-              p_starts_at:new Date(`${g('nd')}T${g('nt')}`).toISOString(), p_minutes:parseInt(g('nmin'), 10) || 60, p_message:g('nm') || null, p_worker:+g('nwk') || null}); }
+              p_starts_at:new Date(`${g('nd')}T${g('nt')}`).toISOString(), p_minutes:parseInt(g('nmin'), 10) || 60, p_message:g('nm') || null, p_worker:+g('nwk') || null, p_company:g('ncomp') || null}); }
       catch(err) { $('nerr').textContent = err.message; return; }
       sel = g('nd'); wk = monday(new Date(sel + 'T12:00')); V = 'cal'; closeAll(); toast('Opgave oprettet'); await refresh(); return; }
 
@@ -749,6 +816,7 @@ document.addEventListener('change', async e => {
   try { await patch(`/jobs?id=eq.${j.id}`, {worker_id:w}); toast(w ? `Opgaven er givet til ${wName(w)}` : 'Opgaven er ikke fordelt'); await refresh(); } catch(err) { toast(err.message); }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'ksq'){ KQ = e.target.value; clearTimeout(timers.ks); timers.ks = setTimeout(searchCustomers, 300); return; }
   const j = cur(); if (!j || $('sheet').hidden) return; const id = e.target.id, val = e.target.value;
   if (id === 'notes'){ j.mechanic_notes = val; $('nsaved').textContent = '';
     saveLater('notes', () => patch(`/jobs?id=eq.${j.id}`, {mechanic_notes:val || null}).then(() => { if ($('nsaved')) $('nsaved').textContent = '✓ gemt'; }, err => toast(err.message))); }
@@ -796,7 +864,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '19', APP_D = '2026-12-07 06:59';
+const APP_V = '20', APP_D = '2026-12-07 07:34';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;

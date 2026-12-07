@@ -139,7 +139,7 @@ const icon = n => { n = n.toLowerCase();
 const isTire = n => /dæk|hjul/i.test(n);
 
 let SV = [], SLOTS = [];
-const S = {step:0, sel:new Set(), plate:'', km:'', day:null, time:null, loan:false, name:'', phone:'', email:'', msg:'', ok:false, newtires:false, tiresize:'', sending:false, bookingNo:null, err:''};
+const S = {step:0, sel:new Set(), plate:'', km:'', day:null, time:null, loan:false, name:'', phone:'', email:'', company:'', msg:'', ok:false, newtires:false, tiresize:'', sending:false, bookingNo:null, err:''};
 const NAMES = ['Ydelse','Bil','Tid','Kontakt','Bekræft'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -186,6 +186,7 @@ const V = [
  () => `<h2>Dine oplysninger</h2><p class="hint">Vi kontakter dig, hvis vi finder mere end aftalt.</p>
   <div class="row2"><div><label for="name">Navn</label><input id="name" autocomplete="name" maxlength="100" value="${esc(S.name)}"></div>
   <div><label for="phone">Telefon</label><input id="phone" type="tel" autocomplete="tel" maxlength="20" value="${esc(S.phone)}"></div></div>
+  <label for="company">Firma (hvis bilen er en firmabil)</label><input id="company" autocomplete="organization" maxlength="100" value="${esc(S.company)}" placeholder="Valgfrit">
   <label for="email">E-mail (her sender vi bekræftelsen)</label><input id="email" type="email" autocomplete="email" maxlength="200" value="${esc(S.email)}">
   <label for="msg">Beskriv evt. fejl eller ønsker</label><textarea id="msg" rows="3" maxlength="1000">${esc(S.msg)}</textarea>
   <label class="check"><input type="checkbox" id="ok" ${S.ok?'checked':''}> Jeg accepterer, at Rs-Service gemmer mine oplysninger for at håndtere bookingen.</label>`,
@@ -195,7 +196,7 @@ const V = [
   <dt>Aflevering</dt><dd>${dayTxt(S.day)} kl. ${hhmm(S.time)}</dd>
   <dt>Forventet tid</dt><dd>ca. ${fmtM(mins())}</dd>
   <dt>Lånebil</dt><dd>${S.loan?'Ja, ønskes':'Nej'}</dd>
-  <dt>Kontakt</dt><dd>${esc(S.name)} · ${esc(S.phone)} · ${esc(S.email)}</dd>
+  <dt>Kontakt</dt><dd>${S.company.trim() ? esc(S.company) + ' · ' : ''}${esc(S.name)} · ${esc(S.phone)} · ${esc(S.email)}</dd>
   ${S.msg?`<dt>Besked</dt><dd>${esc(S.msg)}</dd>`:''}</dl>
   ${S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:''}`,
  () => `<div class="ok"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#F2AA47"/><path d="M17 29l7 7 15-16" stroke="#000" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -226,7 +227,7 @@ async function send(){
       p_plate: S.plate, p_km: S.km ? parseInt(S.km.replace(/\D/g,''), 10) || null : null,
       p_services: [...S.sel], p_day: S.day, p_slot: S.time,
       p_message: S.msg.trim() || null, p_new_tires: S.newtires, p_tire_size: S.newtires ? (S.tiresize.trim() || null) : null,
-      p_loan_car: S.loan, p_consent: S.ok, p_test_code: CODE || null
+      p_loan_car: S.loan, p_consent: S.ok, p_test_code: CODE || null, p_company: S.company.trim() || null
     });
     S.bookingNo = 'RS-' + String(no).padStart(5,'0'); S.step = 5;
   } catch (e) {
@@ -279,7 +280,7 @@ loadSlots().then(() => { if (S.step === 2) render(); });
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '19', APP_D = '2026-12-07 06:59';
+const APP_V = '20', APP_D = '2026-12-07 07:34';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
