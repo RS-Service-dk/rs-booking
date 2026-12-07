@@ -111,6 +111,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 .hcol{position:relative}
 .hcol span{position:absolute;right:2px;font:600 11px Inter,sans-serif;color:var(--mut);transform:translateY(-50%)}
 .col{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.col.pick{cursor:copy}
+.pickhint{position:absolute;left:3px;right:3px;z-index:1;pointer-events:none;border:2px dashed var(--or);border-radius:8px;background:color-mix(in srgb,var(--or) 15%,transparent);font:700 11px Inter,sans-serif;padding:2px 6px;color:var(--ink)}
 .col.today{border-color:var(--or);box-shadow:0 0 0 1px var(--or)}
 .hl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
 .hl.half{border-top-style:dashed;opacity:.5}
@@ -353,9 +355,9 @@ function dayCols(k){
   if (none.length) cols.push({id:0, name:'Ikke fordelt', jobs:none});
   return cols;
 }
-function column(k, list, from, to, px, compact, showW){
+function column(k, list, from, to, px, compact, showW, wid){
   const L = lanes(list), cl = closedOf(k), o = openOf(k), today = k === iso(new Date());
-  let h = `<div class="col${today ? ' today' : ''}" style="height:${(to - from) * px}px">`;
+  let h = `<div class="col${today ? ' today' : ''}${boss() && V === 'cal' && o && !cl ? ' pick' : ''}" data-day="${k}" data-from="${from}" data-px="${px}" data-w="${wid || ''}" style="height:${(to - from) * px}px">`;
   for (let x = Math.ceil(from * 2) / 2; x < to; x += .5) h += `<div class="hl${x % 1 ? ' half' : ''}" style="top:${(x - from) * px}px"></div>`;
   if (cl || !o) h += `<div class="closed">${cl ? esc(cl.label) : 'Lukket'}</div>`;
   else for (const [a, b] of brH()) if (b > from && a < to) h += `<div class="brk" style="top:${(a - from) * px}px;height:${(b - a) * px}px">${(b - a) * px >= 14 ? 'PAUSE' : ''}</div>`;
@@ -404,7 +406,7 @@ function vCal(){
    ${CV === 'dag' ? `<div class="cv" style="--n:${cols.length};margin-bottom:6px"><span></span>${cols.map(c => `<div class="wh${c.id ? '' : ' none'}" title="${esc(c.name)}">${esc(c.name)}<small>${c.jobs.length} opg.</small></div>`).join('')}</div>` : ''}
    <div class="cv${compact ? ' week' : ''}" style="--n:${cols.length}">
      <div class="hcol" style="height:${(to - from) * px}px">${hours.map(x => `<span style="top:${(x - from) * px}px">${String(x).padStart(2, '0')}</span>`).join('')}</div>
-     ${cols.map(c => column(c.k, c.jobs, from, to, px, compact, CV === 'uge')).join('')}
+     ${cols.map(c => column(c.k, c.jobs, from, to, px, compact, CV === 'uge', c.id)).join('')}
    </div>
    <div class="legend">${ST.filter(x => x[0] !== 'annulleret' && (boss() || x[0] !== 'ny')).map(x => `<span><i style="--c:${x[2]}"></i>${x[1]}</span>`).join('')}</div>`;
 }
@@ -571,18 +573,18 @@ function mailto(j, mail){
     : `Hej ${j.customers?.name || ''}\n\nTak for din booking. Vi bekræfter hermed din tid ${dayLabel(d)} kl. ${hm(d)} til ${(j.services || []).join(', ')} på ${plate}.\n\nVenlig hilsen\nRs-Service\n+45 6012 2222`;
   return `mailto:${enc(mail)}?subject=${enc(sub)}&body=${enc(body)}`;
 }
-function sheetNew(){
+function sheetNew(o = {}){
   open = null;
   $('panel').innerHTML = `<div class="phead"><h2>Ny opgave</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
   <div class="pbody"><div class="box">
-   <div class="grid2"><div><label for="nd">Dato</label><input id="nd" type="date" value="${sel}"></div><div><label for="nt">Tid</label><input id="nt" type="time" value="08:00" step="900"></div></div>
+   <div class="grid2"><div><label for="nd">Dato</label><input id="nd" type="date" value="${o.date || sel}"></div><div><label for="nt">Tid</label><input id="nt" type="time" value="${o.time || '08:00'}" step="900"></div></div>
    <label for="npl">Nummerplade</label><input id="npl" placeholder="AB 12 345" autocapitalize="characters">
    <label for="ncar">Bil (mærke og model)</label><input id="ncar" placeholder="fx VW Passat 2.0 TDI">
    <div class="grid2"><div><label for="nn">Kundens navn</label><input id="nn" autocomplete="off"></div><div><label for="nph">Telefon</label><input id="nph" type="tel"></div></div>
    <label for="nem">E-mail (valgfri)</label><input id="nem" type="email" autocomplete="off">
    <label>Ydelser</label><div class="svcpick" id="nsv">${SVC.map(s => `<button data-sv="${esc(s.name)}" data-min="${s.minutes}" aria-pressed="false">${esc(s.name)}</button>`).join('')}</div>
    <label for="nmin">Varighed (minutter)</label><input id="nmin" inputmode="numeric" value="60">
-   <label for="nwk">Mekaniker</label><select id="nwk"><option value="">Ikke fordelt endnu</option>${W.filter(w => w.active).map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select>
+   <label for="nwk">Mekaniker</label><select id="nwk"><option value="">Ikke fordelt endnu</option>${W.filter(w => w.active).map(w => `<option value="${w.id}" ${w.id === o.worker ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>
    <label for="nm">Beskrivelse</label><textarea id="nm" rows="2" placeholder="Hvad har kunden sagt?"></textarea>
    <p class="err" id="nerr"></p>
    <button class="btn" id="nsave" style="width:100%">Opret opgave</button></div></div>`;
@@ -670,6 +672,12 @@ document.addEventListener('click', async e => {
       sel = iso(d); const w = monday(d); if (+w !== +wk){ wk = w; await refresh(); } else render(); return; }
     if (q('[data-j]')){ const j = JOBS.get(+q('[data-j]').dataset.j); if (j) sheet(j); return; }
     if (t.id === 'add'){ sheetNew(); return; }
+    // Tryk på et tomt felt i kalenderen -> ny opgave med dato, tid og mekaniker udfyldt
+    if (t.classList?.contains('pick') || (q('.col.pick') && !q('.blk') && (t.classList?.contains('hl') || t.classList?.contains('brk')))){
+      const c = q('.col.pick'), r = c.getBoundingClientRect(), from = +c.dataset.from, px = +c.dataset.px;
+      let h = from + (e.clientY - r.top) / px; h = Math.round(h * 4) / 4;
+      const time = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+      sel = c.dataset.day; sheetNew({date:c.dataset.day, time, worker:+c.dataset.w || null}); return; }
     if (t.id === 'cl' || t.id === 'sheet'){ closeAll(); render(); return; }
     if (q('[data-in]')){ pinOpen({mode:'in', worker:+q('[data-in]').dataset.in}); return; }
     if (q('[data-out]')){ pinOpen({mode:'out', worker:+q('[data-out]').dataset.out}); return; }
@@ -749,6 +757,16 @@ document.addEventListener('input', e => {
     if (id === 'mm') v.make_model = val; else { const y = parseInt(val, 10); v.year = y > 1900 && y < 2100 ? y : null; }
     saveLater('veh', () => patch(`/vehicles?id=eq.${v.id}`, {make_model:v.make_model || null, year:v.year}).catch(err => toast(err.message))); }
 });
+// Vis hvor en ny opgave lander, når musen holdes over et tomt felt
+document.addEventListener('mousemove', e => {
+  const old = document.querySelector('.pickhint'), c = e.target.closest?.('.col.pick');
+  if (!c || e.target.closest('.blk')){ old?.remove(); return; }
+  const r = c.getBoundingClientRect(), from = +c.dataset.from, px = +c.dataset.px;
+  const h = Math.round((from + (e.clientY - r.top) / px) * 4) / 4;
+  const hint = old && old.parentElement === c ? old : (old?.remove(), c.appendChild(Object.assign(document.createElement('div'), {className:'pickhint'})));
+  hint.style.top = (h - from) * px + 'px'; hint.style.height = px / 2 + 'px';
+  hint.textContent = `+ ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+});
 document.addEventListener('keydown', e => {
   if (!$('pin').hidden && PD?.worker){ if (/^[0-9]$/.test(e.key) && PD.digits.length < 4){ PD.digits += e.key; PD.err = ''; pinDraw(); if (PD.digits.length === 4) pinSubmit(); }
     else if (e.key === 'Backspace'){ PD.digits = PD.digits.slice(0, -1); pinDraw(); } }
@@ -778,7 +796,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '18', APP_D = '2026-12-04 08:00';
+const APP_V = '19', APP_D = '2026-12-07 06:59';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
