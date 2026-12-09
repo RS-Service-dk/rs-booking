@@ -138,7 +138,8 @@ const icon = n => { n = n.toLowerCase();
   return /olie/.test(n)?'oil':/dæk|hjul/.test(n)?'tire':/air|klima/.test(n)?'ac':/brems/.test(n)?'brake':/diagnos|fejl/.test(n)?'diag':/syn/.test(n)?'syn':/service/.test(n)?'svc':'fix'; };
 const isTire = n => /dæk|hjul/i.test(n);
 
-let SV = [], SLOTS = [];
+let SV = [], SLOTS = [], FULL = [];
+const fullOn = k => FULL.some(f => f.day === k && S.sel.has(f.service));
 const S = {step:0, sel:new Set(), plate:'', km:'', day:null, time:null, loan:false, name:'', phone:'', email:'', company:'', msg:'', ok:false, newtires:false, tiresize:'', sending:false, bookingNo:null, err:''};
 const NAMES = ['Ydelse','Bil','Tid','Kontakt','Bekræft'];
 const $ = id => document.getElementById(id);
@@ -178,9 +179,12 @@ const V = [
  () => {
   const ds = days();
   if (!ds.length) return `<h2>Hvornår passer det?</h2><p class="hint">${SLOTS.loaded ? 'Der er ingen ledige tider lige nu. Ring på <b style="white-space:nowrap">+45 6012 2222</b>.' : 'Henter ledige tider…'}</p>`;
+  if (S.day && fullOn(S.day)){ S.day = null; S.time = null; }
   const sl = S.day ? SLOTS.filter(s => s.day === S.day) : [];
+  const fullNames = [...new Set(FULL.filter(f => S.sel.has(f.service) && ds.includes(f.day)).map(f => f.service))];
   return `<h2>Hvornår passer det?</h2><p class="hint">Vælg dag og afleveringstidspunkt. Du kan booke fra 2 hverdage frem. Bilen er klar ca. ${fmtM(mins())} efter.</p>
-  <div class="days">${ds.map(k => { const d = dObj(k), any = SLOTS.some(s => s.day===k && s.free); return `<button class="day" data-d="${k}" aria-pressed="${S.day===k}" ${any?'':'disabled'}><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b><small>${MON[d.getMonth()]}</small></button>`; }).join('')}</div>
+  <div class="days">${ds.map(k => { const d = dObj(k), full = fullOn(k), any = !full && SLOTS.some(s => s.day===k && s.free); return `<button class="day" data-d="${k}" aria-pressed="${S.day===k}" ${any?'':'disabled'} ${full ? 'aria-label="Fuldt booket"' : ''}><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b><small>${full ? 'fuldt' : MON[d.getMonth()]}</small></button>`; }).join('')}</div>
+  ${fullNames.length ? `<p class="hint" style="margin-top:8px">Dage markeret “fuldt” har ikke flere pladser til ${esc(fullNames.join(' og ').toLowerCase())}.</p>` : ''}
   ${S.day === null ? '<p class="hint" style="margin-top:16px">Vælg en dag for at se ledige tider.</p>' : `<div class="slots">${sl.map(s => `<button class="slot" data-t="${s.slot}" aria-pressed="${S.time===s.slot}" ${s.free?'':'disabled aria-label="'+hhmm(s.slot)+' optaget"'}>${hhmm(s.slot)}</button>`).join('')}</div>`}
   <label class="check"><input type="checkbox" id="loan" ${S.loan?'checked':''}> Jeg vil gerne låne en bil, mens min er på værkstedet</label>`; },
  () => `<h2>Dine oplysninger</h2><p class="hint">Vi kontakter dig, hvis vi finder mere end aftalt.</p>
@@ -216,7 +220,8 @@ function loadSlots(){
   const f = new Date(); const t = new Date(); t.setDate(t.getDate() + 28);
   const iso = d => d.toISOString().slice(0,10);
   SLOTS = []; SLOTS.loaded = false;
-  return rpc('booking_slots', {p_from: iso(f), p_to: iso(t)}).then(r => { SLOTS = r || []; SLOTS.loaded = true; })
+  return Promise.all([rpc('booking_slots', {p_from: iso(f), p_to: iso(t)}), rpc('service_full_days', {p_from: iso(f), p_to: iso(t)}).catch(() => [])])
+    .then(([r, fu]) => { SLOTS = r || []; FULL = fu || []; SLOTS.loaded = true; })
     .catch(() => { SLOTS = []; SLOTS.loaded = true; });
 }
 async function send(){
@@ -231,8 +236,9 @@ async function send(){
     });
     S.bookingNo = 'RS-' + String(no).padStart(5,'0'); S.step = 5;
   } catch (e) {
-    S.err = e.message + (/ledig/.test(e.message) ? ' Gå tilbage og vælg en anden tid.' : '');
-    if (/ledig/.test(e.message)) { S.time = null; loadSlots(); }
+    const again = /ledig|fuldt booket/.test(e.message);
+    S.err = e.message + (again ? ' Gå tilbage og vælg en anden tid.' : '');
+    if (again) { S.time = null; loadSlots(); }
   }
   S.sending = false; render(); top();
 }
@@ -280,7 +286,7 @@ loadSlots().then(() => { if (S.step === 2) render(); });
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '20', APP_D = '2026-12-07 07:34';
+const APP_V = '21', APP_D = '2026-12-09 07:19';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;

@@ -537,6 +537,8 @@ function vAdmin(){
    <div class="grid2"><div><label for="hf">Fra</label><input id="hf" type="date" value="${f}"></div><div><label for="ht">Til og med</label><input id="ht" type="date" value="${t}"></div></div>
    <div class="row" style="margin-top:10px"><button class="btn dark" id="hshow">Vis timer</button><button class="btn" id="hcsv">Hent regneark</button></div>
    <div id="hout"></div></div>
+  <div class="box" style="margin-bottom:14px"><h3>Maks. pr. dag (online booking)</h3><div id="svlim"><p class="who">Henter…</p></div>
+   <p class="who" style="margin:8px 0 0">Tom = ingen grænse. Alle opgaver med ydelsen tæller med, også dem du selv lægger ind. Du kan altid selv lægge flere ind.</p></div>
   <div class="box" style="margin-bottom:14px"><h3>Pauser (kan ikke bookes)</h3>
    <table class="parts">${(SET.breaks || []).map((b, i) => `<tr><td>${esc(b[0])}–${esc(b[1])}</td><td><button data-delb="${i}" aria-label="Fjern pause">✕</button></td></tr>`).join('') || '<tr><td class="who">Ingen pauser</td></tr>'}</table>
    <div class="addp" style="grid-template-columns:1fr 1fr auto"><input id="bf" type="time" step="300" aria-label="Pause fra"><input id="bt" type="time" step="300" aria-label="Pause til"><button class="btn dark" id="badd">Tilføj</button></div>
@@ -571,8 +573,12 @@ function render(){
   if (boss() && V === 'today') V = 'cal';
   document.querySelectorAll('.tab[data-v]').forEach(t => t.setAttribute('aria-selected', t.dataset.v === V));
   $('main').innerHTML = V === 'kunder' ? vKunder() : V === 'mek' ? vMek() : V === 'today' ? vToday() : V === 'cal' ? vCal() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
-  if (V === 'admin') loadClosed();
+  if (V === 'admin'){ loadClosed(); loadLimits(); }
   if (V === 'kunder') searchCustomers();
+}
+async function loadLimits(){
+  let r = []; try { r = await get('/services?select=id,name,daily_limit&active=eq.true&order=sort'); } catch(e) {}
+  if ($('svlim')) $('svlim').innerHTML = `<table class="parts">${r.map(x => `<tr><td>${esc(x.name)}</td><td style="width:90px"><input data-lim="${x.id}" inputmode="numeric" value="${x.daily_limit ?? ''}" placeholder="—" aria-label="Maks. ${esc(x.name)} pr. dag" style="padding:6px 8px;min-height:0"></td></tr>`).join('')}</table>`;
 }
 async function loadClosed(){
   try { CLOSED = await get('/closed_days?select=id,label,from_date,to_date&order=from_date'); } catch(e) { CLOSED = []; }
@@ -812,6 +818,9 @@ document.addEventListener('click', async e => {
   } catch(err) { toast(err.message); }
 });
 document.addEventListener('change', async e => {
+  if (e.target.dataset?.lim){ const v = parseInt(e.target.value, 10);
+    try { await patch(`/services?id=eq.${e.target.dataset.lim}`, {daily_limit: v > 0 ? v : null}); e.target.value = v > 0 ? v : ''; toast('Grænse gemt'); } catch(err) { toast(err.message); }
+    return; }
   if (e.target.id !== 'aw') return; const j = cur(); if (!j) return; const w = +e.target.value || null;
   try { await patch(`/jobs?id=eq.${j.id}`, {worker_id:w}); toast(w ? `Opgaven er givet til ${wName(w)}` : 'Opgaven er ikke fordelt'); await refresh(); } catch(err) { toast(err.message); }
 });
@@ -864,7 +873,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '20', APP_D = '2026-12-07 07:34';
+const APP_V = '21', APP_D = '2026-12-09 07:19';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
