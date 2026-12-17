@@ -159,6 +159,16 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 .mhead h2{font-size:28px;flex:1;min-width:140px}
 .mlay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
 @media(max-width:760px){.mlay{grid-template-columns:1fr}}
+/* Hurtigt overblik over en opgave + timeforbrug ved hover */
+#qv{z-index:29}
+#qvdlg{width:min(460px,100%)}
+.qvl{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.qvl li{display:flex;gap:10px;align-items:flex-start;font-size:16px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.qvl li:before{content:"";flex:none;width:10px;height:10px;margin-top:6px;border-radius:3px;background:var(--or)}
+.qvl li.hot:before{background:#e74c3c}
+.qvn{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--or) 14%,var(--card));font-size:14px}
+#tip{position:fixed;z-index:40;pointer-events:none;background:#000;color:#fff;border-radius:10px;padding:8px 11px;font:500 12px/1.45 Inter,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3);max-width:260px}
+#tip b{color:var(--or)}#tip .over{color:#ff8a80;font-weight:700}
 /* Tilføjet til den rigtige version */
 .ov{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
 .ov[hidden]{display:none}
@@ -202,6 +212,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 <main id="main"></main>
 <div class="fab" hidden><button class="btn" id="add">+ Ny opgave</button></div>
 <div class="sheet" id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="ov" id="qv" hidden><div class="dlg" id="qvdlg" role="dialog" aria-modal="true" aria-label="Opgave"></div></div>
+<div id="tip" role="tooltip" hidden></div>
 <div class="ov" id="pin" hidden><div class="dlg" id="pindlg" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -496,6 +508,47 @@ async function sheetCustomer(id){
   </div>`;
   $('sheet').hidden = false;
 }
+// ---------- Hurtigt overblik (mekanikernes kalender) ----------
+function quickView(j){
+  const v = j.vehicles || {}, d = new Date(j.starts_at), s = stOf(j.status), w = j.worker_id;
+  const running = (j.job_time || []).find(l => !l.ended_at && l.worker_id === w);
+  const can = w && (jobDay(j) === iso(new Date()) || MECH_ST.includes(j.status)) && (running || !['klar','afsluttet','annulleret'].includes(j.status));
+  const items = [...(j.services || []).map(x => `<li>${esc(x)}</li>`),
+    j.new_tires ? `<li class="hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</li>` : '',
+    j.loan_car ? '<li class="hot">Kunden skal have lånebil</li>' : ''].join('');
+  const parts = j.job_parts || [];
+  $('qvdlg').innerHTML = `<div class="top" style="margin-bottom:4px"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span><span class="pill" style="--c:${s[2]}">${s[1]}</span></div>
+    <p class="who" style="margin:4px 0 0">${hm(d)}–${hm(endOf(j))}${w ? ' · ' + esc(wName(w)) : ''}${j.km ? ` · ${Number(j.km).toLocaleString('da-DK')} km` : ''}</p>
+    <h3 style="font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 0 0">Det skal laves</h3>
+    <ul class="qvl">${items || '<li>Ingen ydelser angivet</li>'}</ul>
+    ${j.customer_message ? `<div class="qvn"><b>Kunden skriver:</b> ${esc(j.customer_message)}</div>` : ''}
+    ${j.mechanic_notes ? `<div class="qvn" style="background:var(--card);border:1px solid var(--line)"><b>Noter:</b> ${esc(j.mechanic_notes)}</div>` : ''}
+    ${parts.length ? `<p class="who" style="margin:10px 0 0"><b>Dele:</b> ${parts.map(p => `${esc(p.name)} (${kr(p.qty)})`).join(', ')}</p>` : ''}
+    <div class="row" style="margin-top:16px">${can ? (running ? `<button class="btn dark" data-stop="${w}">■ Stop tid · ${dur(ms(running.started_at))}</button>` : `<button class="btn" data-start="${j.id}">▶ Start tid</button>`) : ''}
+      <button class="btn ghost" data-full="${j.id}">Åbn arbejdskort</button></div>
+    <button class="btn ghost" id="qvclose" style="width:100%;margin-top:8px">Luk</button>`;
+  $('qv').hidden = false;
+}
+// ---------- Timeforbrug når musen holdes over en opgave (Dannies kalender) ----------
+function tipHtml(j){
+  const v = j.vehicles || {}, log = j.job_time || [], used = jobMs(j), booked = j.minutes * 6e4;
+  const per = {}; log.forEach(l => per[l.worker_id] = (per[l.worker_id] || 0) + ms(l.started_at, l.ended_at));
+  return `<b>${esc(v.plate || '—')}</b> · ${esc((j.services || []).join(', '))}<br>
+    Booket ${dur(booked)} t · ${log.length ? `Brugt <span class="${used > booked ? 'over' : ''}">${dur(used)} t</span>${log.some(l => !l.ended_at) ? ' (kører)' : ''}` : 'Ingen tid registreret'}
+    ${Object.keys(per).length ? '<br>' + Object.entries(per).map(([w, m]) => `${esc(wName(+w))}: ${dur(m)} t`).join(' · ') : ''}
+    ${used > booked ? `<br><span class="over">${dur(used - booked)} t over</span>` : (log.length && j.status === 'afsluttet' ? `<br>${dur(booked - used)} t under` : '')}`;
+}
+document.addEventListener('mouseover', e => {
+  const b = e.target.closest?.('.blk'), tip = $('tip');
+  if (!b || V !== 'cal' || !boss()){ tip.hidden = true; return; }
+  const j = JOBS.get(+b.dataset.j); if (!j){ tip.hidden = true; return; }
+  tip.innerHTML = tipHtml(j); tip.hidden = false;
+});
+document.addEventListener('mousemove', e => {
+  const tip = $('tip'); if (tip.hidden) return;
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = e.clientY + 18 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 18;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+});
 function vToday(){
   const k = iso(new Date());
   const mine = j => jobDay(j) === k || MECH_ST.includes(j.status);
@@ -733,7 +786,10 @@ document.addEventListener('click', async e => {
       if (CV === 'uge'){ wk = addD(wk, 7 * f); sel = iso(wk); await refresh(); return; }
       let d = addD(new Date(sel + 'T12:00'), f); while (d.getDay() % 6 === 0) d = addD(d, f);
       sel = iso(d); const w = monday(d); if (+w !== +wk){ wk = w; await refresh(); } else render(); return; }
-    if (q('[data-j]')){ const j = JOBS.get(+q('[data-j]').dataset.j); if (j) sheet(j); return; }
+    if (t.id === 'qvclose' || t.id === 'qv'){ $('qv').hidden = true; return; }
+    if (q('[data-full]')){ const j = JOBS.get(+q('[data-full]').dataset.full); $('qv').hidden = true; if (j) sheet(j); return; }
+    if (q('[data-j]')){ const j = JOBS.get(+q('[data-j]').dataset.j); $('tip').hidden = true; if (!j) return;
+      if (['mek','today'].includes(V)) quickView(j); else sheet(j); return; }
     if (t.id === 'add'){ sheetNew(); return; }
     if (q('[data-cust]')){ await sheetCustomer(+q('[data-cust]').dataset.cust); return; }
     if (q('[data-oj]')){ const id = +q('[data-oj]').dataset.oj; let j = JOBS.get(id);
@@ -762,6 +818,7 @@ document.addEventListener('click', async e => {
       if (t.id !== 'mtoday'){ const f = t.id === 'mprev' ? -1 : 1; do { d = addD(d, f); } while (d.getDay() % 6 === 0); }
       if (iso(d) < iso(new Date())) d = new Date();
       MD = iso(d); const w = monday(d); if (+w !== +wk){ wk = w; await refresh(); } else render(); return; }
+    if (q('[data-start]') || q('[data-stop]')) $('qv').hidden = true;
     if (q('[data-start]')){ const j = JOBS.get(+q('[data-start]').dataset.start); pinOpen({mode:'job_start', job:j.id, worker:j.worker_id}); return; }
     if (q('[data-stop]')){ const w = +q('[data-stop]').dataset.stop; q('[data-stop]').disabled = true;
       const err = await rpc('stamp_job_stop_nopin', {p_worker:w}); toast(err || `Tid stoppet – ${wName(w)}`); await refresh(); return; }
@@ -847,6 +904,7 @@ document.addEventListener('mousemove', e => {
 document.addEventListener('keydown', e => {
   if (!$('pin').hidden && PD?.worker){ if (/^[0-9]$/.test(e.key) && PD.digits.length < 4){ PD.digits += e.key; PD.err = ''; pinDraw(); if (PD.digits.length === 4) pinSubmit(); }
     else if (e.key === 'Backspace'){ PD.digits = PD.digits.slice(0, -1); pinDraw(); } }
+  if (e.key === 'Escape' && !$('qv').hidden && $('pin').hidden){ $('qv').hidden = true; return; }
   if (e.key === 'Escape'){ if (!$('pin').hidden){ $('pin').hidden = true; PD = null; } else if (!$('sheet').hidden){ closeAll(); render(); } }
 });
 
@@ -873,7 +931,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '21', APP_D = '2026-12-09 07:19';
+const APP_V = '22', APP_D = '2026-12-17 08:47';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
