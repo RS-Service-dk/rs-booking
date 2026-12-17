@@ -24,8 +24,9 @@ h1,h2,h3{font-family:Outfit,Helvetica,sans-serif;font-weight:600;margin:0;line-h
 button{font:inherit;color:inherit}
 header{background:#000;color:#fff;position:sticky;top:0;z-index:5}
 .bar{display:flex;align-items:center;gap:12px;padding:12px max(4vw,14px)}
-.logo{color:var(--or);font:600 20px Outfit,sans-serif;white-space:nowrap}
-.logo small{color:#bbb;font:600 12px Inter,sans-serif;margin-left:6px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--or);font:600 22px Outfit,sans-serif;white-space:nowrap;text-decoration:none}
+.logo svg{width:38px;height:30px;flex:none}
+.logo small{color:#fff;font:400 18px Outfit,sans-serif;padding-left:10px;border-left:1px solid rgba(255,255,255,.3)}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,14px)}
 .tab{all:unset;cursor:pointer;padding:10px 14px;font:700 13px Inter,sans-serif;color:#bbb;border-bottom:3px solid transparent;white-space:nowrap}
 .tab[aria-selected=true]{color:var(--or);border-color:var(--or)}
@@ -135,7 +136,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 .dayh[aria-pressed=true]:not(.today){border:2px solid var(--or);background:color-mix(in srgb,var(--or) 14%,var(--card))}
 .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mut)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:4px;vertical-align:-1px}
-@media(max-width:600px){.logo small{display:none}.logo{font-size:18px}#run .btn{padding:6px 10px!important}.cvbar h2{font-size:18px}.cv{grid-template-columns:30px repeat(var(--n),minmax(0,1fr));gap:4px}.cv.week .blk.narrow .bx:not(.bp){display:none}.cv.week .blk.narrow{padding:3px 2px}.cv.week .blk.narrow .bp{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px}.cv.week .blk{padding:2px 3px}.cv.week .blk .bp{font-size:10px;letter-spacing:0}.cv.week .blk .bt{font-size:10px}}
+@media(max-width:600px){.logo small{display:none}.logo{font-size:18px;gap:8px}.logo svg{width:30px;height:24px}#run .btn{padding:6px 10px!important}.cvbar h2{font-size:18px}.cv{grid-template-columns:30px repeat(var(--n),minmax(0,1fr));gap:4px}.cv.week .blk.narrow .bx:not(.bp){display:none}.cv.week .blk.narrow{padding:3px 2px}.cv.week .blk.narrow .bp{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px}.cv.week .blk{padding:2px 3px}.cv.week .blk .bp{font-size:10px;letter-spacing:0}.cv.week .blk .bt{font-size:10px}}
 /* Mekaniker-kolonner, pauser, dagens opgaver */
 .wh{text-align:center;padding:8px 4px;border-radius:12px;background:#000;color:#fff;font:700 14px Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wh small{display:block;font:600 11px Inter,sans-serif;color:var(--or)}
@@ -198,7 +199,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 </head>
 <body>
 <header>
-  <div class="bar"><span class="logo">Rs - Service<small>VÆRKSTED</small></span><span id="run" style="margin-left:auto"></span><button class="tab" id="who" style="padding:8px 6px"></button></div>
+  <div class="bar"><span class="logo"><svg viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" aria-hidden="true"><path d="M10 9h22l4 5h5v4h4v-4M10 9v4H6v6H2M10 9V5h12M41 26v-8M6 19v6h4l4 6h20l7-5"/><path d="M26 11l-6 9h6l-3 7" stroke-width="2.8"/></svg>Rs - Service<small>Værksted</small></span><span id="run" style="margin-left:auto"></span><button class="tab" id="who" style="padding:8px 6px"></button></div>
   <nav class="tabs" role="tablist" hidden>
     <button class="tab" role="tab" data-v="cal" aria-selected="true" id="tcal" hidden>Kalender</button>
     <button class="tab" role="tab" data-v="today" aria-selected="false" id="ttoday" hidden>Dagens opgaver</button>
@@ -669,7 +670,7 @@ function sheet(j){
      <label for="notes">Mekanikerens noter <span class="saved" id="nsaved"></span></label><textarea id="notes" rows="4" placeholder="Hvad blev fundet og lavet?">${esc(j.mechanic_notes || '')}</textarea></div>
    <div class="box"><h3>Tidsstempling · i alt ${dur(jobMs(j))} t</h3>
      ${canStamp ? `<button class="btn" id="tstart" style="width:100%">▶ Start tid – ${esc(wName(j.worker_id))}</button>` : `<p class="who" style="margin:0">${j.status === 'ny' ? 'Bookingen skal bekræftes, før der kan stemples tid.' : ['annulleret','afsluttet'].includes(j.status) ? 'Opgaven er afsluttet.' : 'Opgaven skal fordeles til en mekaniker, før der kan stemples tid.'}</p>`}
-     ${log.length ? `<table class="parts" style="margin-top:10px">${log.map(l => { const s0 = new Date(l.started_at); return `<tr><td>${esc(wName(l.worker_id))}</td><td>${s0.getDate()}/${s0.getMonth()+1} ${hm(s0)}–${l.ended_at ? hm(l.ended_at) : 'nu'}</td><td class="n">${dur(ms(l.started_at, l.ended_at))}</td><td>${l.ended_at ? '' : `<button class="btn dark" data-stop="${l.worker_id}" style="padding:6px 12px;min-height:34px;font-size:12px">Stop</button>`}</td></tr>`; }).join('')}</table>` : ''}</div>
+     ${log.length ? `<table class="parts" style="margin-top:10px">${log.map(l => { const s0 = new Date(l.started_at); return `<tr><td>${boss() ? `<select data-tw="${l.id}" aria-label="Hvem arbejdede" style="padding:4px 6px;min-height:0;width:auto">${W.filter(w => w.active || w.id === l.worker_id).map(w => `<option value="${w.id}" ${w.id === l.worker_id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>` : esc(wName(l.worker_id))}</td><td>${s0.getDate()}/${s0.getMonth()+1} ${hm(s0)}–${l.ended_at ? hm(l.ended_at) : 'nu'}</td><td class="n">${dur(ms(l.started_at, l.ended_at))}</td><td>${l.ended_at ? '' : `<button class="btn dark" data-stop="${l.worker_id}" style="padding:6px 12px;min-height:34px;font-size:12px">Stop</button>`}</td></tr>`; }).join('')}</table>` : ''}</div>
    <div class="box"><h3>Dele</h3>
      ${parts.length ? `<table class="parts">${parts.map(p => `<tr><td>${esc(p.name)}</td><td class="n">${kr(p.qty)} stk</td><td class="n">${kr(p.qty * p.unit_price)} kr</td><td><button data-dp="${p.id}" aria-label="Fjern">✕</button></td></tr>`).join('')}<tr><td colspan="2"><b>I alt dele</b></td><td class="n"><b>${kr(tot)} kr</b></td><td></td></tr></table>` : '<p class="who" style="margin:0">Ingen dele endnu.</p>'}
      <div class="addp"><input id="pn" placeholder="Del"><input id="pq" inputmode="decimal" placeholder="Antal" value="1"><input id="pp" inputmode="decimal" placeholder="Pris"><button class="btn dark" id="pa">Tilføj</button></div></div>
@@ -875,6 +876,10 @@ document.addEventListener('click', async e => {
   } catch(err) { toast(err.message); }
 });
 document.addEventListener('change', async e => {
+  if (e.target.dataset?.tw){ const w = +e.target.value;
+    try { await patch(`/job_time?id=eq.${e.target.dataset.tw}`, {worker_id:w}); toast(`Tiden står nu på ${wName(w)}`); await refresh(); }
+    catch(err) { toast(/unique|duplicate/i.test(err.message) ? `${wName(w)} har allerede tid kørende – stop den først` : err.message); await refresh(); }
+    return; }
   if (e.target.dataset?.lim){ const v = parseInt(e.target.value, 10);
     try { await patch(`/services?id=eq.${e.target.dataset.lim}`, {daily_limit: v > 0 ? v : null}); e.target.value = v > 0 ? v : ''; toast('Grænse gemt'); } catch(err) { toast(err.message); }
     return; }
@@ -931,7 +936,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '22', APP_D = '2026-12-17 08:47';
+const APP_V = '23', APP_D = '2026-12-17 12:25';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
