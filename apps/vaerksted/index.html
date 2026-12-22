@@ -676,8 +676,9 @@ function sheet(j){
    <div class="box"><h3>Bil</h3><dl><dt>Nummerplade</dt><dd>${esc(v.plate || '—')}</dd></dl>
      <label for="mm">Mærke og model</label><input id="mm" value="${esc(v.make_model || '')}" placeholder="fx VW Golf 1.4 TSI">
      <div class="grid2"><div><label for="yr">Årgang</label><input id="yr" inputmode="numeric" value="${esc(v.year || '')}"></div><div><label for="km">Km-stand</label><input id="km" inputmode="numeric" value="${esc(j.km ?? '')}"></div></div></div>
-   <div class="box"><h3>Opgave</h3><div class="chips" style="margin:0 0 8px">${svcs(j).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil ønsket</span>' : ''}</div>
-     ${j.customer_message ? `<p style="margin:0"><b>Kundens besked:</b> ${esc(j.customer_message)}</p>` : ''}
+   <div class="box"><h3>Opgave <span class="saved" id="snsaved"></span></h3><div class="chips" style="margin:0 0 8px">${(boss() ? j.services || [] : svcs(j)).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil ønsket</span>' : ''}</div>
+     ${boss() ? (j.services || []).map((x, i) => `<label for="sn${i}">${esc(x)} – hvad skal laves?</label><textarea id="sn${i}" data-sn="${esc(x)}" rows="1" maxlength="500" placeholder="Valgfri tekst til mekanikeren">${esc(j.service_notes?.[x] || '')}</textarea>`).join('') : ''}
+     ${j.customer_message ? `<p style="margin:${boss() ? '10px' : '0'} 0 0"><b>Kundens besked:</b> ${esc(j.customer_message)}</p>` : ''}
      <label for="notes">Mekanikerens noter <span class="saved" id="nsaved"></span></label><textarea id="notes" rows="4" placeholder="Hvad blev fundet og lavet?">${esc(j.mechanic_notes || '')}</textarea></div>
    <div class="box"><h3>Tidsstempling · i alt ${dur(jobMs(j))} t</h3>
      ${canStamp ? `<button class="btn" id="tstart" style="width:100%">▶ Start tid – ${esc(wName(j.worker_id))}</button>` : `<p class="who" style="margin:0">${j.status === 'ny' ? 'Bookingen skal bekræftes, før der kan stemples tid.' : ['annulleret','afsluttet'].includes(j.status) ? 'Opgaven er afsluttet.' : 'Opgaven skal fordeles til en mekaniker, før der kan stemples tid.'}</p>`}
@@ -905,6 +906,9 @@ document.addEventListener('input', e => {
   const j = cur(); if (!j || $('sheet').hidden) return; const id = e.target.id, val = e.target.value;
   if (id === 'notes'){ j.mechanic_notes = val; $('nsaved').textContent = '';
     saveLater('notes', () => patch(`/jobs?id=eq.${j.id}`, {mechanic_notes:val || null}).then(() => { if ($('nsaved')) $('nsaved').textContent = '✓ gemt'; }, err => toast(err.message))); }
+  if (e.target.dataset?.sn){ const n = {...(j.service_notes || {})}; if (val.trim()) n[e.target.dataset.sn] = val.trim(); else delete n[e.target.dataset.sn];
+    j.service_notes = n; $('snsaved').textContent = '';
+    saveLater('sn' + j.id, () => patch(`/jobs?id=eq.${j.id}`, {service_notes:n}).then(() => { if ($('snsaved')) $('snsaved').textContent = '✓ gemt'; }, err => toast(err.message))); }
   if (id === 'km'){ const k = parseInt(val.replace(/\D/g,''), 10); j.km = isNaN(k) ? null : k; saveLater('km', () => patch(`/jobs?id=eq.${j.id}`, {km:j.km}).catch(err => toast(err.message))); }
   if ((id === 'mm' || id === 'yr') && j.vehicles?.id){ const v = j.vehicles;
     if (id === 'mm') v.make_model = val; else { const y = parseInt(val, 10); v.year = y > 1900 && y < 2100 ? y : null; }
@@ -950,7 +954,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '24', APP_D = '2026-12-22 07:23';
+const APP_V = '25', APP_D = '2026-12-22 07:29';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
