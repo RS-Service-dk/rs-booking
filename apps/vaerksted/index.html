@@ -64,6 +64,11 @@ main{max-width:1100px;margin:auto;padding:16px max(3vw,12px) 90px}
 .sheet{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.5);display:flex;justify-content:flex-end}
 .sheet[hidden]{display:none}
 .panel{background:var(--bg);width:min(560px,100%);height:100%;overflow:auto;display:flex;flex-direction:column}
+/* Ny opgave: bredt vindue på computer, alt i to kolonner */
+@media(min-width:900px){.sheet.wide{justify-content:center;align-items:center;padding:16px}
+.sheet.wide .panel{width:min(1100px,100%);height:auto;max-height:100%;border-radius:18px}
+.wide .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 28px;align-items:start}
+.wide .nfoot{display:flex;gap:16px;align-items:center;justify-content:flex-end;margin-top:14px}.wide .nfoot .err{margin:0;flex:1}.wide .nfoot .btn{width:auto!important;min-width:260px}}
 .phead{background:#000;color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:2}
 .phead h2{font-size:20px;flex:1}
 .x{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;font-size:24px;color:var(--or)}
@@ -494,7 +499,7 @@ async function sheetCustomer(id){
   const r = await get(`/customers?select=id,name,company,phone,created_at,vehicles(id,plate,make_model,year,jobs(id,starts_at,status,services,service_notes,km,worker_id,is_test))&id=eq.${id}`);
   const c = r[0]; if (!c) { toast('Kunden findes ikke'); return; }
   let mail = EMAIL[id]; if (mail === undefined){ try { mail = EMAIL[id] = (await rpc('customer_email', {p_customer:id})) || null; } catch(e) { mail = null; } }
-  CUST = {...c, email:mail}; open = null;
+  CUST = {...c, email:mail}; open = null; $('sheet').classList.remove('wide');
   const fd = t => { const d = new Date(t); return `${d.getDate()}. ${MON[d.getMonth()]} ${d.getFullYear()}`; };
   $('panel').innerHTML = `<div class="phead"><h2>${esc(c.company || c.name)}</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
   <div class="pbody">
@@ -653,6 +658,7 @@ async function loadClosed(){
 
 // ---------- Arbejdskort ----------
 function sheet(j){
+  $('sheet').classList.remove('wide');
   open = j.id; const s = stOf(j.status), v = j.vehicles || {}, c = j.customers || {}, d = new Date(j.starts_at);
   const parts = j.job_parts || [], tot = parts.reduce((a, p) => a + p.qty * p.unit_price, 0), log = j.job_time || [];
   const sts = boss() ? ST.filter(x => x[0] !== 'annulleret') : ST.filter(x => MECH_ST.includes(x[0]) || x[0] === j.status);
@@ -705,20 +711,20 @@ function mailto(j, mail){
 function sheetNew(o = {}){
   open = null;
   $('panel').innerHTML = `<div class="phead"><h2>Ny opgave</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
-  <div class="pbody"><div class="box">
+  <div class="pbody"><div class="box"><div class="cols"><div>
    <div class="grid2"><div><label for="nd">Dato</label><input id="nd" type="date" value="${o.date || sel}"></div><div><label for="nt">Tid</label><input id="nt" type="time" value="${o.time || '08:00'}" step="900"></div></div>
-   <label for="npl">Nummerplade</label><input id="npl" placeholder="AB 12 345" autocapitalize="characters" value="${esc(o.plate || '')}">
-   <label for="ncar">Bil (mærke og model)</label><input id="ncar" placeholder="fx VW Passat 2.0 TDI" value="${esc(o.car || '')}">
+   <div class="grid2"><div><label for="npl">Nummerplade</label><input id="npl" placeholder="AB 12 345" autocapitalize="characters" value="${esc(o.plate || '')}"></div><div><label for="ncar">Bil (mærke og model)</label><input id="ncar" placeholder="fx VW Passat 2.0 TDI" value="${esc(o.car || '')}"></div></div>
    <div class="grid2"><div><label for="nn">Kundens navn</label><input id="nn" autocomplete="off" value="${esc(o.name || '')}"></div><div><label for="nph">Telefon</label><input id="nph" type="tel" value="${esc(o.phone || '')}"></div></div>
    <div class="grid2"><div><label for="ncomp">Firma (valgfrit)</label><input id="ncomp" autocomplete="off" value="${esc(o.company || '')}"></div><div><label for="nem">E-mail (valgfri)</label><input id="nem" type="email" autocomplete="off" value="${esc(o.email || '')}"></div></div>
+   <label for="nm">Beskrivelse</label><textarea id="nm" rows="3" placeholder="Hvad har kunden sagt?"></textarea>
+   </div><div>
    <label>Ydelser</label><div class="svcpick" id="nsv">${SVC.map(s => `<button data-sv="${esc(s.name)}" data-min="${s.minutes}" aria-pressed="false">${esc(s.name)}</button>`).join('')}</div>
    ${SVC.map((s, i) => `<div data-svn="${esc(s.name)}" hidden><label for="svn${i}">${esc(s.name)} – hvad skal laves?</label><textarea id="svn${i}" rows="1" maxlength="500" placeholder="Valgfri tekst til mekanikeren"></textarea></div>`).join('')}
-   <label for="nmin">Varighed (minutter)</label><input id="nmin" inputmode="numeric" value="60">
-   <label for="nwk">Mekaniker</label><select id="nwk"><option value="">Ikke fordelt endnu</option>${W.filter(w => w.active).map(w => `<option value="${w.id}" ${w.id === o.worker ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>
-   <label for="nm">Beskrivelse</label><textarea id="nm" rows="2" placeholder="Hvad har kunden sagt?"></textarea>
-   <p class="err" id="nerr"></p>
-   <button class="btn" id="nsave" style="width:100%">Opret opgave</button></div></div>`;
-  $('sheet').hidden = false;
+   <div class="grid2"><div><label for="nmin">Varighed (minutter)</label><input id="nmin" inputmode="numeric" value="60"></div><div><label for="nwk">Mekaniker</label><select id="nwk"><option value="">Ikke fordelt endnu</option>${W.filter(w => w.active).map(w => `<option value="${w.id}" ${w.id === o.worker ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select></div></div>
+   </div></div>
+   <div class="nfoot"><p class="err" id="nerr"></p>
+   <button class="btn" id="nsave" style="width:100%">Opret opgave</button></div></div></div>`;
+  $('sheet').classList.add('wide'); $('sheet').hidden = false;
 }
 function closeAll(){ $('sheet').hidden = true; $('pin').hidden = true; open = null; PD = null; }
 
@@ -954,7 +960,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '25', APP_D = '2026-12-22 07:29';
+const APP_V = '26', APP_D = '2026-12-22 08:04';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
