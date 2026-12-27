@@ -71,3 +71,11 @@ Kunden giver samtykke i appen, og tidspunktet gemmes (`customers.consent_at`). R
 ## Versionsnummer
 Begge apps viser "Version N" nederst og tjekker hvert minut `apps/version.json`. Er der en nyere version, vises en orange stribe "Ny version klar – tryk for at opdatere".
 Kør `sh tools/set-version.sh` lige før hver commit, så nummeret følger med.
+
+## Værkstedsskærm (Raspberry Pi 5)
+Raspberry Pi OS (64-bit) med skrivebord. Åbn en terminal på Pi'en (ikke som root):
+```
+curl -fO https://rs-service-dk.github.io/rs-booking/tools/kiosk.sh
+bash kiosk.sh && sudo reboot
+```
+Pi'en starter derefter selv værkstedsappen i fuld skærm. Log ind én gang med værkstedets login. Slå fra igen: `bash kiosk.sh fra`.
