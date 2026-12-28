@@ -23,15 +23,24 @@ fi
 
 NY=1; if grep -qs rs-kiosk "$AUTO"; then NY=0; fi
 mkdir -p "$(dirname "$AUTO")" "$(dirname "$RUN")"
-cat > "$RUN.ny" <<KIOSK
+cat > "$RUN.ny" <<'KIOSK'
 #!/bin/bash
-# Startes af labwc. Venter på nettet, og starter browseren igen, hvis den lukker.
-CH=\$(command -v chromium || command -v chromium-browser)
-until curl -sfo /dev/null --max-time 10 "$URL"; do sleep 3; done
+# Startes af labwc. Åbner værkstedsappen i fuld skærm, når der er net.
+# Er nettet væk i 5 minutter, lukkes appen, så skrivebordet kan bruges til at vælge wifi.
+# Appen åbner selv igen, når nettet er tilbage.
+URL="__URL__"
+PAUSE="${RS_PAUSE:-20}"; MAKS="${RS_MAKS:-15}"      # 15 x 20 sek. = 5 minutter
+CH=$(command -v chromium || command -v chromium-browser)
+P="$HOME/.config/chromium/Default/Preferences"
+svarer(){ curl -so /dev/null --connect-timeout 5 --max-time 10 "$1"; }
+# Nettet regnes kun for væk, hvis ingen af tre uafhængige steder svarer
+net(){ svarer "$URL" || svarer https://phlggwstoaawvsajtill.supabase.co/ || svarer https://www.raspberrypi.com/; }
+trap 'kill "$B" 2>/dev/null; exit 0' TERM INT
+
 while true; do
+  until curl -sfo /dev/null --connect-timeout 5 --max-time 10 "$URL"; do sleep 3; done
   # Ingen "gendan sider"-boble efter strømsvigt, og spørg aldrig om at gemme kodeord
-  P="\$HOME/.config/chromium/Default/Preferences"
-  python3 - "\$P" <<'PY'
+  python3 - "$P" <<'PY'
 import json, os, sys
 p = sys.argv[1]; d = {}
 try: d = json.load(open(p))
@@ -41,12 +50,19 @@ d['credentials_enable_service'] = False
 os.makedirs(os.path.dirname(p), exist_ok=True)
 json.dump(d, open(p + '.ny', 'w')); os.replace(p + '.ny', p)
 PY
-  "\$CH" --kiosk --ozone-platform=wayland --password-store=basic --no-first-run --noerrdialogs \\
-    --disable-infobars --disable-session-crashed-bubble --disable-features=Translate \\
-    --overscroll-history-navigation=0 --disable-pinch "$URL"
+  "$CH" --kiosk --ozone-platform=wayland --password-store=basic --no-first-run --noerrdialogs \
+    --disable-infobars --disable-session-crashed-bubble --disable-features=Translate \
+    --overscroll-history-navigation=0 --disable-pinch "$URL" &
+  B=$!; N=0
+  while kill -0 "$B" 2>/dev/null; do
+    sleep "$PAUSE"
+    if net; then N=0; else N=$((N + 1)); fi
+    if [ "$N" -ge "$MAKS" ]; then kill "$B" 2>/dev/null; wait "$B" 2>/dev/null; break; fi
+  done
   sleep 3
 done
 KIOSK
+sed -i "s|__URL__|$URL|" "$RUN.ny"
 chmod +x "$RUN.ny"; mv "$RUN.ny" "$RUN"
 
 if [ "$NY" = 1 ]; then
