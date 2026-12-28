@@ -10,6 +10,7 @@ create table privat.backup (
   last_saved  timestamptz,
   last_note   text
 );
+alter table privat.backup enable row level security;
 insert into privat.backup (id) values (1);
 
 -- Giver ALTID krypteret tekst. Selv hvis nøglen på Pi'en bliver stjålet, kan data ikke læses.
