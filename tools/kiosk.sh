@@ -13,7 +13,7 @@ if [ "$(id -u)" = 0 ]; then echo "Kør uden sudo – scriptet spørger selv, nå
 fjern(){ if [ -f "$AUTO" ]; then sed -i '/rs-kiosk/d' "$AUTO"; fi; }
 
 if [ "$1" = "fra" ]; then
-  fjern; pkill -f "$RUN" || true; pkill -f chromium || true
+  fjern; pkill -f "$RUN" || true; pkill -x swayidle || true; pkill -f chromium || true
   echo "Kiosk er slået fra. Pi'en starter nu på det almindelige skrivebord."; exit 0
 fi
 
@@ -35,7 +35,27 @@ P="$HOME/.config/chromium/Default/Preferences"
 svarer(){ curl -so /dev/null --connect-timeout 5 --max-time 10 "$1"; }
 # Nettet regnes kun for væk, hvis ingen af tre uafhængige steder svarer
 net(){ svarer "$URL" || svarer https://phlggwstoaawvsajtill.supabase.co/ || svarer https://www.raspberrypi.com/; }
-trap 'kill "$B" 2>/dev/null; exit 0' TERM INT
+trap 'kill "$B" "$NAT" 2>/dev/null; exit 0' TERM INT
+
+# Uden for arbejdstid (hverdage 6-18) slukker skærmen efter 10 minutter uden berøring. Et tryk tænder den igen.
+FRA=6; TIL=18; SLUK="${RS_SLUK:-600}"
+nat(){
+  local I="" D H
+  trap '[ -n "$I" ] && kill "$I" 2>/dev/null; wlopm --on "*" 2>/dev/null; exit 0' TERM INT
+  wlopm --on '*' 2>/dev/null
+  while true; do
+    D=$(date +%u); H=$(date +%-H)
+    if [ "$D" -ge 6 ] || [ "$H" -lt "$FRA" ] || [ "$H" -ge "$TIL" ]; then
+      if [ -z "$I" ] || ! kill -0 "$I" 2>/dev/null; then
+        swayidle -w timeout "$SLUK" "wlopm --off '*'" resume "wlopm --on '*'" >/dev/null 2>&1 & I=$!
+      fi
+    elif [ -n "$I" ]; then
+      kill "$I" 2>/dev/null; wait "$I" 2>/dev/null; I=""; wlopm --on '*' 2>/dev/null
+    fi
+    sleep "${RS_TJEK:-30}" & wait $!
+  done
+}
+if command -v swayidle >/dev/null && command -v wlopm >/dev/null; then nat & NAT=$!; fi
 
 while true; do
   until curl -sfo /dev/null --connect-timeout 5 --max-time 10 "$URL"; do sleep 3; done
@@ -73,7 +93,7 @@ if [ "$NY" = 1 ]; then
   echo; echo "Færdig. Genstart med:  sudo reboot"
 else
   # Allerede sat op: genstart kun browseren med det nye program (kræver ingen adgangskode)
-  pkill -f "$RUN" || true; pkill -f chromium || true; sleep 2
+  pkill -f "$RUN" || true; pkill -x swayidle || true; pkill -f chromium || true; sleep 2
   export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
   setsid nohup "$RUN" >/dev/null 2>&1 < /dev/null &
   echo "Færdig. Skærmen er opdateret og starter igen om et øjeblik."

@@ -994,7 +994,6 @@ if (SK){
   ['pointerdown','keydown','input','wheel','touchmove'].forEach(n => document.addEventListener(n, () => window.RS_LAST = Date.now(), {capture:true, passive:true}));
   document.addEventListener('contextmenu', e => e.preventDefault());
   const ps = document.createElement('script'); ps.src = 'pause.js?v=' + Date.now(); document.head.append(ps);
-  const running = () => TT.filter(t => !t.ended_at).map(t => [wName(t.worker_id), JOBS.get(t.job_id)?.vehicles?.plate || '', dur(ms(t.started_at)) + ' t']);
   document.addEventListener('keydown', () => window.RSPause?.stop());
   let taps = [];
   document.querySelector('.logo').addEventListener('click', () => { taps = [...taps.filter(x => Date.now() - x < 3000), Date.now()]; if (taps.length >= 5){ taps = []; SKOUT = Date.now() + 60000; hdr(); } });
@@ -1003,7 +1002,7 @@ if (SK){
     // 1 minut uden berøring – 3 minutter hvis et arbejdskort er åbent (man kan være gået ud til bilen)
     if (Date.now() - window.RS_LAST < ($('sheet').hidden ? 60000 : 180000)) return;
     const today = iso(new Date()), home = V === 'mek' && !MW && MD === today && $('sheet').hidden && $('pin').hidden && $('qv').hidden;
-    if (home){ if (Date.now() - window.RS_LAST > 300000) window.RSPause?.start(running); return; }   // pauseskærm efter 5 minutter
+    if (home){ if (Date.now() - window.RS_LAST > 300000) window.RSPause?.start(); return; }   // pauseskærm efter 5 minutter
     document.activeElement?.blur?.(); closeAll(); $('qv').hidden = true; V = 'mek'; MW = 0; MD = today; sel = today; wk = monday(new Date()); window.scrollTo?.(0, 0);
     await refresh();
   }, 5000);
@@ -1059,7 +1058,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '34', APP_D = '2026-12-28 07:23';
+const APP_V = '35', APP_D = '2026-12-28 07:43';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;

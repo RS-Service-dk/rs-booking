@@ -80,7 +80,7 @@ bash kiosk.sh && sudo reboot
 ```
 Pi'en starter derefter selv værkstedsappen i fuld skærm. Log ind én gang med værkstedets login. Slå fra igen: `bash kiosk.sh fra`. Kør de to linjer igen for at opdatere kiosk-programmet (kræver ingen adgangskode, når det er sat op).
 
-Skærmtilstand (`?skaerm=1`, huskes i browseren): starter på Mekanikere, går tilbage dertil efter 1 minut uden berøring (3 minutter med åbent arbejdskort), har skærmtastatur, opdaterer sig selv og skjuler Log ud. 5 hurtige tryk på logoet viser Log ud i et minut. Efter 5 minutter uden berøring kommer pauseskærmen (`apps/vaerksted/pause.js`, tekster og tider står øverst i filen). Se den direkte på `apps/vaerksted/pause.html`.
+Skærmtilstand (`?skaerm=1`, huskes i browseren): starter på Mekanikere, går tilbage dertil efter 1 minut uden berøring (3 minutter med åbent arbejdskort), har skærmtastatur, opdaterer sig selv og skjuler Log ud. 5 hurtige tryk på logoet viser Log ud i et minut. Efter 5 minutter uden berøring kommer pauseskærmen (`apps/vaerksted/pause.js`, tekster og tider står øverst i filen). Se den direkte på `apps/vaerksted/pause.html`. Uden for arbejdstid (hverdage 6-18) slukker Pi'en selve skærmen efter 10 minutter uden berøring; tiderne står i `tools/kiosk.sh` (FRA, TIL).
 
 ## Sikkerhedskopi
 - Hver nat kl. 02:30 henter værkstedsskærmens Pi en krypteret kopi (`backup_export`) og gemmer den i `~/rs-backup` i 90 dage. Er Google Drev sat op (`rclone` med navnet `rsdrev`), lægges den også dér. Dannie ser status under Indstillinger.

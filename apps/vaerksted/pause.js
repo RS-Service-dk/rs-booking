@@ -1,12 +1,12 @@
 // Pauseskærm til værkstedsskærmen, bygget over Dannies LED-banner:
 // kulfiber, motorlogo med lyn og et brændende hjul, der kører teksten frem.
-// Styres fra index.html: RSPause.start(() => [[navn, nummerplade, tid], …]) og RSPause.stop()
+// Styres fra index.html: RSPause.start() og RSPause.stop(). Viser med vilje ingen navne eller nummerplader.
 window.RSPause = (() => {
   const OR = '#F2AA47', W = 1920, H = 1080, R = 92, TY = 690, CX = W / 2;
   const TXT = ['DIT Autoværksted i Silkeborg', 'alle former for reparationer på din bil', 'www.rs-service.nu'];
   const RUL = 1500, HOLD = 5200;                       // ms hjulet ruller, og ms teksten står
   const DAG = ['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'], MD = ['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
-  let el, cv, c, raf = 0, t0 = 0, last = 0, status = () => [], P = [], lines = [], rim, ild, roeg, lyn = null, nextLyn = 0, tick = 0;
+  let el, cv, c, raf = 0, t0 = 0, last = 0, P = [], lines = [], rim, ild, roeg, lyn = null, nextLyn = 0, tick = 0;
   const rnd = (a, b) => a + Math.random() * (b - a), lave = (w, h) => Object.assign(document.createElement('canvas'), {width:w, height:h});
   const font = s => `700 ${s}px Play, Outfit, sans-serif`;
 
@@ -81,11 +81,9 @@ window.RSPause = (() => {
     }
   }
   function bund(){
-    const d = new Date(), z = n => String(n).padStart(2, '0'), e = s => String(s ?? '').replace(/[&<>"]/g, x => '&#' + x.charCodeAt(0) + ';');
+    const d = new Date(), z = n => String(n).padStart(2, '0');
     el.querySelector('.pu').textContent = `${z(d.getHours())}:${z(d.getMinutes())}`;
     el.querySelector('.pd').textContent = `${DAG[d.getDay()]} ${d.getDate()}. ${MD[d.getMonth()]}`;
-    const s = status().slice(0, 4), h = s.map(x => `<span><i></i><b>${e(x[0])}</b> ${e(x[1])} · ${e(x[2])}</span>`).join('');
-    const p = el.querySelector('.ps'); if (p.innerHTML !== h) p.innerHTML = h;
     el.querySelector('.pb').style.transform = `translate(${Math.sin(Date.now() / 41000) * 20}px,${Math.cos(Date.now() / 53000) * 12}px)`;
   }
   function byg(){
@@ -94,18 +92,16 @@ window.RSPause = (() => {
 #pause{position:fixed;inset:0;z-index:60;color:#fff;background-color:#0a0a0a;background-image:radial-gradient(ellipse at 50% 45%,transparent 25%,rgba(0,0,0,.88) 85%),linear-gradient(45deg,#1d1d1d 25%,transparent 25% 75%,#1d1d1d 75%),linear-gradient(45deg,#1d1d1d 25%,#0d0d0d 25% 75%,#1d1d1d 75%);background-size:100% 100%,36px 20px,36px 20px;background-position:0 0,0 0,18px 10px;animation:pin .8s ease}
 @keyframes pin{from{opacity:0}}#pause canvas{position:absolute;inset:0;width:100%;height:100%}
 #pause .pb{position:absolute;left:4.5vw;right:4.5vw;bottom:5vh;display:flex;align-items:flex-end;gap:3vw;font-family:Play,Outfit,sans-serif;font-weight:700}
-#pause .pu{font-size:5vw;line-height:.9}#pause .pd{font-size:1.5vw;color:#bbb;margin-top:.7vw}
-#pause .ps{margin-left:auto;display:grid;gap:.5vw;font-size:1.45vw;color:#ddd;justify-items:end}#pause .ps b{color:${OR}}
-#pause .ps i{display:inline-block;width:.8vw;height:.8vw;border-radius:50%;background:#e74c3c;margin-right:.7vw}`;
+#pause .pu{font-size:5vw;line-height:.9}#pause .pd{font-size:1.5vw;color:#bbb;margin-top:.7vw}`;
     document.head.append(st);
-    el = document.createElement('div'); el.id = 'pause'; el.innerHTML = '<canvas></canvas><div class="pb"><div><div class="pu"></div><div class="pd"></div></div><div class="ps"></div></div>';
+    el = document.createElement('div'); el.id = 'pause'; el.innerHTML = '<canvas></canvas><div class="pb"><div><div class="pu"></div><div class="pd"></div></div></div>';
     // Trykket vækker kun skærmen; det rammer ikke knappen nedenunder
     el.addEventListener('click', e => { e.stopPropagation(); stop(); });
     cv = el.querySelector('canvas'); c = cv.getContext('2d');
     ild = plet([[0, 'rgba(255,240,190,1)'], [.25, 'rgba(255,170,50,.85)'], [.6, 'rgba(230,80,10,.35)'], [1, 'rgba(120,20,0,0)']]); roeg = plet([[0, 'rgba(170,165,160,.8)'], [1, 'rgba(90,90,90,0)']]); rim = hjul();
   }
-  async function start(fn){
-    if (el?.isConnected) return; status = fn || status; if (!el) byg();
+  async function start(){
+    if (el?.isConnected) return; if (!el) byg();
     document.body.append(el); bund();
     try { await document.fonts.load(font(100), 'Dæå'); } catch(e) {}
     if (!el.isConnected) return;
