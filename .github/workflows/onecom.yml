@@ -17,9 +17,7 @@ jobs:
   laeg-op:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Vis serverens nøgle
-        run: ssh-keyscan -T 15 "$VAERT" 2>/dev/null | sort | tee /tmp/k; while read -r l; do echo "::notice title=noegle::$l"; done < /tmp/k
+      - uses: actions/checkout@v5
       - name: Læg filerne op
         env:
           SSHPASS: ${{ secrets.ONECOM_SFTP }}
