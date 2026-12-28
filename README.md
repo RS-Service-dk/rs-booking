@@ -48,7 +48,7 @@ Ligger i tabellen `settings` (én række): åbningstider pr. ugedag, minutter pr
 
 ## Persondata
 
-Kunden giver samtykke i appen, og tidspunktet gemmes (`customers.consent_at`). Rs-Service er dataansvarlig. Supabase er databehandler og har EU-hosting.
+Kunden bekræfter at have læst `apps/booking/privatliv.html`, og tidspunktet gemmes (`customers.consent_at`). Grundlaget er aftalen og legitim interesse, ikke samtykke. Kunder uden besøg i 5 år slettes automatisk den 1. i måneden (`privat.slet_gamle_kunder`, pg_cron). Rs-Service er dataansvarlig. Supabase er databehandler og har EU-hosting.
 
 ## Adresse og åbning for kunder
 
@@ -81,3 +81,9 @@ bash kiosk.sh && sudo reboot
 Pi'en starter derefter selv værkstedsappen i fuld skærm. Log ind én gang med værkstedets login. Slå fra igen: `bash kiosk.sh fra`. Kør de to linjer igen for at opdatere kiosk-programmet (kræver ingen adgangskode, når det er sat op).
 
 Skærmtilstand (`?skaerm=1`, huskes i browseren): starter på Mekanikere, går tilbage dertil efter 1 minut uden berøring (3 minutter med åbent arbejdskort), har skærmtastatur, opdaterer sig selv og skjuler Log ud. 5 hurtige tryk på logoet viser Log ud i et minut.
+
+## Sikkerhedskopi
+- Hver nat kl. 02:30 henter værkstedsskærmens Pi en krypteret kopi (`backup_export`) og gemmer den i `~/rs-backup` i 90 dage. Er Google Drev sat op (`rclone` med navnet `rsdrev`), lægges den også dér. Dannie ser status under Indstillinger.
+- Databasen krypterer selv med en offentlig PGP-nøgle. Den private nøgle ligger hos Dannie og Michael, ikke på Pi'en eller i repoet. Uden den kan kopierne ikke åbnes.
+- Opsætning på Pi'en: `curl -fO https://rs-service-dk.github.io/rs-booking/tools/backup.sh && bash backup.sh`. Fingeraftrykket skrives i `privat.backup.token_hash`, og den offentlige nøgle i `privat.backup.public_key`.
+- Gendannelse: se toppen af `tools/gendan.py`. Logins er ikke med og oprettes igen.

@@ -9,8 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Rs-Service">
 <title>Rs-Service booking</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Open+Sans:wght@400;600&family=Inter:wght@600;700&display=swap" rel="stylesheet">
+<link href="../fonts/fonts.css" rel="stylesheet">
 <style>
 /* VOICE: lokalt værksted, venligt og direkte — som rs-service.nu
    IDEA: et arbejdskort fra værkstedet, udfyldt trin for trin
@@ -107,6 +106,7 @@ dt{color:var(--mut)}dd{margin:0;font-weight:600}
     <div class="foot" id="foot"></div>
   </div>
 </main>
+<p style="text-align:center;font-size:13px;margin:-20px 0 28px"><a href="privatliv.html" target="_blank" rel="noopener" style="color:var(--mut)">Sådan bruger vi dine oplysninger</a></p>
 
 <script>
 // Offentlig Supabase-nøgle: må gerne stå i koden. Databasens regler bestemmer, hvad den kan.
@@ -193,7 +193,7 @@ const V = [
   <label for="company">Firma (hvis bilen er en firmabil)</label><input id="company" autocomplete="organization" maxlength="100" value="${esc(S.company)}" placeholder="Valgfrit">
   <label for="email">E-mail (her sender vi bekræftelsen)</label><input id="email" type="email" autocomplete="email" maxlength="200" value="${esc(S.email)}">
   <label for="msg">Beskriv evt. fejl eller ønsker</label><textarea id="msg" rows="3" maxlength="1000">${esc(S.msg)}</textarea>
-  <label class="check"><input type="checkbox" id="ok" ${S.ok?'checked':''}> Jeg accepterer, at Rs-Service gemmer mine oplysninger for at håndtere bookingen.</label>`,
+  <label class="check"><input type="checkbox" id="ok" ${S.ok?'checked':''}> <span>Jeg har læst, <a href="privatliv.html" target="_blank" rel="noopener" style="color:inherit;font-weight:600">hvordan Rs-Service bruger mine oplysninger</a>.</span></label>`,
  () => `<h2>Tjek din booking</h2><p class="hint">Ser det rigtigt ud? Så tryk “Send booking”.</p>
   <dl><dt>Ydelser</dt><dd>${[...S.sel].map(svcLabel).join(', ')}</dd>
   <dt>Bil</dt><dd>${esc(S.plate.toUpperCase())}${S.km?' · '+esc(S.km)+' km':''}</dd>
@@ -286,7 +286,7 @@ loadSlots().then(() => { if (S.step === 2) render(); });
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '28', APP_D = '2026-12-28 06:19';
+const APP_V = '29', APP_D = '2026-12-28 06:55';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;

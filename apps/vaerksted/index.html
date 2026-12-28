@@ -7,8 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <title>Rs-Service værksted</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Open+Sans:wght@400;600;700&family=Inter:wght@600;700&display=swap" rel="stylesheet">
+<link href="../fonts/fonts.css" rel="stylesheet">
 <style>
 /* VOICE: værkstedets egen tavle — praktisk, hurtig, til telefonen med olie på fingrene
    IDEA: tavlen på værkstedsvæggen + det fysiske arbejdskort på bilen
@@ -623,6 +622,14 @@ function vShop(){
   if (today.length) h += `<div class="box" style="margin-bottom:14px"><h3>Tid på biler i dag</h3><table class="parts">${today.map(t => { const j = JOBS.get(t.job_id); return `<tr><td>${esc(wName(t.worker_id))}</td><td>${j ? `<button class="link" data-j="${j.id}">${esc(j.vehicles?.plate || '#' + j.id)}</button>` : '#' + t.job_id}</td><td>${hm(t.started_at)}–${t.ended_at ? hm(t.ended_at) : 'nu'}</td><td class="n">${dur(ms(t.started_at, t.ended_at))}</td></tr>`; }).join('')}</table></div>`;
   return h + vList([...JOBS.values()].filter(j => MECH_ST.includes(j.status)).sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen biler på værkstedet lige nu.', 'Biler på værkstedet');
 }
+async function loadBackup(){
+  let r = null; try { r = await rpc('backup_status', {}); } catch(e) {}
+  const el = $('bks'); if (!el) return;
+  if (!r){ el.innerHTML = '<p class="who" style="margin:0">Kunne ikke hente status.</p>'; return; }
+  const d = r.sidst && new Date(r.sidst), ok = d && Date.now() - d < 48 * 36e5;
+  el.innerHTML = !d ? `<p style="margin:0"><b style="color:#c0392b">Der er ikke taget en sikkerhedskopi endnu.</b></p>`
+    : `<p style="margin:0"><b style="color:${ok ? '#1e8e4e' : '#c0392b'}">${ok ? '✓ Virker' : 'Virker ikke – ring til Michael'}</b> · seneste kopi ${dayLabel(d)} kl. ${hm(d)}<br><span class="who">Ligger på ${esc(r.note || 'ukendt sted')}. Tages hver nat og er krypteret.</span></p>`;
+}
 function vAdmin(){
   const m = new Date(), f = iso(new Date(m.getFullYear(), m.getMonth(), 1)), t = iso(m);
   return `<div class="box" style="margin-bottom:14px"><h3>Medarbejdere og pinkoder</h3>
@@ -635,6 +642,7 @@ function vAdmin(){
    <div class="grid2"><div><label for="hf">Fra</label><input id="hf" type="date" value="${f}"></div><div><label for="ht">Til og med</label><input id="ht" type="date" value="${t}"></div></div>
    <div class="row" style="margin-top:10px"><button class="btn dark" id="hshow">Vis timer</button><button class="btn" id="hcsv">Hent regneark</button></div>
    <div id="hout"></div></div>
+  <div class="box" style="margin-bottom:14px"><h3>Sikkerhedskopi</h3><div id="bks"><p class="who" style="margin:0">Henter…</p></div></div>
   <div class="box" style="margin-bottom:14px"><h3>Maks. pr. dag (online booking)</h3><div id="svlim"><p class="who">Henter…</p></div>
    <p class="who" style="margin:8px 0 0">Tom = ingen grænse. Alle opgaver med ydelsen tæller med, også dem du selv lægger ind. Du kan altid selv lægge flere ind.</p></div>
   <div class="box" style="margin-bottom:14px"><h3>Pauser (kan ikke bookes)</h3>
@@ -676,7 +684,7 @@ function render(){
   if (boss() && V === 'today') V = 'cal';
   document.querySelectorAll('.tab[data-v]').forEach(t => t.setAttribute('aria-selected', t.dataset.v === V));
   $('main').innerHTML = V === 'kunder' ? vKunder() : V === 'mek' ? vMek() : V === 'today' ? vToday() : V === 'cal' ? vCal() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
-  if (V === 'admin'){ loadClosed(); loadLimits(); }
+  if (V === 'admin'){ loadClosed(); loadLimits(); loadBackup(); }
   if (V === 'kunder') searchCustomers();
 }
 async function loadLimits(){
@@ -1048,7 +1056,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '28', APP_D = '2026-12-28 06:19';
+const APP_V = '29', APP_D = '2026-12-28 06:55';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;

@@ -1,0 +1,4 @@
+/* Skrifttyper ligger hos os selv, så kundernes browser ikke kontakter Google. Licens: SIL Open Font License 1.1 */
+@font-face{font-family:Outfit;src:url(outfit-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Open Sans";src:url(open-sans-latin-wght-normal.woff2) format("woff2");font-weight:300 800;font-display:swap}
+@font-face{font-family:Inter;src:url(inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
