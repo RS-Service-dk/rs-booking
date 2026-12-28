@@ -1,0 +1,35 @@
+# Lægger appen over på booking.rs-service.nu (one.com), hver gang der rettes i apps/.
+# Adgangskoden ligger kun som hemmeligheden ONECOM_SFTP på GitHub.
+name: Læg på one.com
+on:
+  push:
+    branches: [main]
+    paths: ['apps/**', 'tools/onecom/**', '.github/workflows/onecom.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: onecom
+env:
+  VAERT: ssh.csvnfnr8f.service.one
+  BRUGER: csvnfnr8f_ssh
+  MAPPE: webroots/6020bc3f          # kun booking-mappen, aldrig hjemmesidens
+jobs:
+  laeg-op:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vis serverens nøgle
+        run: ssh-keyscan -T 15 "$VAERT" 2>/dev/null | sort | tee /tmp/k; while read -r l; do echo "::notice title=noegle::$l"; done < /tmp/k
+      - name: Læg filerne op
+        env:
+          SSHPASS: ${{ secrets.ONECOM_SFTP }}
+        run: |
+          if [ -z "$SSHPASS" ]; then echo "::notice::Koden ONECOM_SFTP er ikke lagt ind endnu, så der er ikke lagt noget op"; exit 0; fi
+          if [ ! -s tools/onecom/known_hosts ]; then echo "::error::Serverens nøgle mangler i tools/onecom/known_hosts"; exit 1; fi
+          sudo apt-get -qq install -y sshpass >/dev/null
+          mkdir ud && cp -r apps/. ud/ && cp tools/onecom/index.html tools/onecom/.htaccess ud/
+          cd ud
+          { echo "cd $MAPPE"; find . -mindepth 1 -type d | sed 's|^\./|-mkdir |'; 
+            find . -type f ! -name version.json | sed 's|^\./||' | while read -r f; do echo "put $f $f"; done
+            echo "put version.json version.json"; echo "ls -la"; } > /tmp/b     # versionen til sidst, så skærmen først skifter, når alt er på plads
+          sshpass -e sftp -oBatchMode=no -oStrictHostKeyChecking=yes -oUserKnownHostsFile="$GITHUB_WORKSPACE/tools/onecom/known_hosts" -b /tmp/b "$BRUGER@$VAERT"
