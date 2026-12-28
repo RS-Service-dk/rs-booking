@@ -4,7 +4,7 @@
 #   Slå fra:  bash kiosk.sh fra
 # Kan køres igen uden problemer. Gemmer ingen kodeord.
 set -e
-URL="https://rs-service-dk.github.io/rs-booking/apps/vaerksted/?skaerm=1"
+URL="https://booking.rs-service.nu/vaerksted/?skaerm=1"
 AUTO="$HOME/.config/labwc/autostart"
 RUN="$HOME/.local/bin/rs-kiosk"
 
