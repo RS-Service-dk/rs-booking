@@ -1,3 +1,4 @@
+# Hentes af overførslen til booking.rs-service.nu
 Options -Indexes
 <IfModule mod_headers.c>
   <FilesMatch "\.(html|js|json|css)$">
