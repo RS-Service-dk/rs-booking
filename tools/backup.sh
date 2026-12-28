@@ -20,7 +20,7 @@ kald(){ curl -sS --fail-with-body --retry 5 --retry-delay 30 --max-time 120 -H "
 printf '{"p_token":"%s"}' "$T" | kald backup_export | python3 -c 'import json,sys; sys.stdout.write(json.load(sys.stdin))' > "$F.ny"
 grep -q "BEGIN PGP MESSAGE" "$F.ny" && grep -q "END PGP MESSAGE" "$F.ny"
 mv "$F.ny" "$F"
-STED="kun på skærmens Pi"
+STED="skærmens Pi (endnu ikke på Google Drev)"
 if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -qx 'rsdrev:'; then
   rclone copy "$F" "rsdrev:Rs-Service backup"
   rclone check "$F" "rsdrev:Rs-Service backup" --one-way >/dev/null 2>&1
