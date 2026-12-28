@@ -330,6 +330,8 @@ const svcs = j => (j.services || []).map(x => j.service_notes?.[x] ? `${x}: ${j.
 const jobDay = j => iso(new Date(j.starts_at));
 
 async function load(){
+  // Er værkstedets kodeord skiftet, gælder det gamle login ikke længere
+  if (!boss() && !(await get(`/staff?select=id&id=eq.${SES.uid}`)).length){ loggedOut(); throw new Error('Kodeordet er skiftet – log ind igen'); }
   const t0 = enc(dayStart().toISOString());
   const qs = [
     get(`/jobs?select=${JSEL}&starts_at=gte.${enc(wk.toISOString())}&starts_at=lt.${enc(addD(wk,7).toISOString())}&status=neq.annulleret&order=starts_at`),
@@ -637,7 +639,10 @@ function vAdmin(){
      ${w.active ? `<button class="btn" data-setpin="${w.id}">${w.has_pin ? 'Ny pinkode' : 'Sæt pinkode'}</button>` : ''}
      <button class="btn ghost" data-act="${w.id}">${w.active ? 'Deaktivér' : 'Aktivér'}</button></div>`).join('')}
    <div class="addp" style="grid-template-columns:minmax(0,1fr) auto"><input id="nwname" placeholder="Ny medarbejder (navn)"><button class="btn dark" id="nwadd">Tilføj</button></div>
-   <p class="who" style="margin:8px 0 0">Når nogen stopper: deaktivér dem her, og skift kodeordet til det fælles værkstedslogin.</p></div>
+   <p class="who" style="margin:8px 0 0">Når nogen stopper: deaktivér dem her, og skift værkstedets kodeord herunder.</p></div>
+  <div class="box" style="margin-bottom:14px"><h3>Værkstedets kodeord</h3>
+   <div class="addp" style="grid-template-columns:minmax(0,1fr) auto;margin-top:0"><input id="vk" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nyt kodeord (mindst 8 tegn)" aria-label="Nyt kodeord til værkstedet"><button class="btn dark" id="vkgo">Skift</button></div>
+   <p class="who" style="margin:8px 0 0">Gælder brugeren <b>værksted</b>. Alle, der er logget ind med det gamle kodeord, bliver logget ud – også skærmen, så log den ind igen bagefter. Dit eget login ændres ikke.</p></div>
   <div class="box" style="margin-bottom:14px"><h3>Timer til løn</h3>
    <div class="grid2"><div><label for="hf">Fra</label><input id="hf" type="date" value="${f}"></div><div><label for="ht">Til og med</label><input id="ht" type="date" value="${t}"></div></div>
    <div class="row" style="margin-top:10px"><button class="btn dark" id="hshow">Vis timer</button><button class="btn" id="hcsv">Hent regneark</button></div>
@@ -823,7 +828,7 @@ document.addEventListener('submit', async e => {
   const u = $('lu').value.trim().toLowerCase(), p = $('lp').value;
   const email = u.includes('@') ? u : u.replace(/æ/g,'ae').replace(/ø/g,'oe').replace(/å/g,'aa').replace(/[^a-z0-9._-]/g,'') + '@rs-service.app';
   $('lerr').textContent = 'Logger ind…';
-  try { keep(await authPost('/token?grant_type=password', {email, password:p})); await start(); }
+  try { keep(await authPost('/token?grant_type=password', {email, password:p})); await start(true); }
   catch(err) { saveSes(null); if ($('lerr')) $('lerr').textContent = err.message; }
 });
 document.addEventListener('click', async e => {
@@ -918,6 +923,10 @@ document.addEventListener('click', async e => {
 
     // indstillinger
     if (q('[data-act]')){ const w = W.find(x => x.id === +q('[data-act]').dataset.act); await patch(`/workers?id=eq.${w.id}`, {active:!w.active}); toast(w.name + (w.active ? ' er deaktiveret' : ' er aktiv igen')); await refresh(); return; }
+    if (t.id === 'vkgo'){ const k = $('vk').value;
+      if (k.length < 8){ toast('Kodeordet skal være på mindst 8 tegn'); return; }
+      if (t.dataset.sure !== '1'){ t.dataset.sure = '1'; t.textContent = 'Tryk igen for at skifte'; return; }
+      t.dataset.sure = ''; t.textContent = 'Skift'; await rpc('skift_vaerkstedskode', {p_kode:k}); $('vk').value = ''; toast('Kodeordet er skiftet – log skærmen ind igen'); return; }
     if (t.id === 'nwadd'){ const n = $('nwname').value.trim(); if (n.length < 2){ toast('Skriv et navn'); return; } await api('POST', '/workers', {name:n}, 'return=minimal'); toast(n + ' er tilføjet – sæt en pinkode'); await refresh(); return; }
     if (t.id === 'hshow' || t.id === 'hcsv'){ const {f, t:to, rows} = await hours();
       const per = {}; for (const r of rows) per[r.worker_id] = (per[r.worker_id] || 0) + ms(r.started_at, r.ended_at);
@@ -978,10 +987,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape'){ if (!$('pin').hidden){ $('pin').hidden = true; PD = null; } else if (!$('sheet').hidden){ closeAll(); render(); } }
 });
 
-async function start(){
+async function start(ny){
   OFF = false;
   try {
     const r = await get(`/staff?select=name,role,active&id=eq.${SES.uid}`); ME = r[0]?.active ? r[0] : null;
+    if (!r.length && ny !== true){ loggedOut(); throw new Error('Kodeordet er skiftet – log ind igen'); }
     if (ME) await load();
     if (ME && SK && !boss()) V = 'mek';
   } catch(e) { toast(e.message); if (SES){ OFF = true; ME = null; setTimeout(start, 5000); } }
@@ -1058,7 +1068,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '35', APP_D = '2026-12-28 07:43';
+const APP_V = '36', APP_D = '2026-12-28 08:39';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
