@@ -175,6 +175,29 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 .qvn{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--or) 14%,var(--card));font-size:14px}
 #tip{position:fixed;z-index:40;pointer-events:none;background:#000;color:#fff;border-radius:10px;padding:8px 11px;font:500 12px/1.45 Inter,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3);max-width:260px}
 #tip b{color:var(--or)}#tip .over{color:#ff8a80;font-weight:700}
+/* Skærmtilstand: den faste touch-skærm i værkstedet (?skaerm=1) */
+.sk body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+.sk *{cursor:none!important}
+.sk header,.sk main,.sk .dlg,.sk .phead,.sk .pbody{zoom:1.35}
+.sk main{max-width:none;padding-top:20px}
+.sk .panel{width:min(860px,100%)}
+.sk .tab{padding:14px 20px;font-size:15px}
+.sk .toast{font-size:22px;padding:16px 30px}
+.sk #clock{font:600 22px Outfit,sans-serif;color:#fff;white-space:nowrap}
+.sk .mgrid{grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;align-items:stretch}
+.sk .mcard{padding:22px;align-content:start;min-height:420px;border-width:2px}
+.sk .mcard b{font-size:34px;line-height:1.1}
+.sk .mcard .st0,.sk .mcard .st1,.sk .mcard .run{font-size:15px}
+.mjobs{display:grid;gap:6px;margin-top:10px}
+.mjobs span{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:8px 10px;border-radius:10px;background:var(--soft);border-left:5px solid var(--c);font-size:14px;line-height:1.35}
+.mjobs i{font:700 14px Inter,sans-serif}.mjobs em{font-style:normal;font-weight:700;letter-spacing:.03em}
+.mjobs small{grid-column:1/-1;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk.kbon .panel{padding-bottom:430px}.sk.kbon .ov{padding-bottom:430px}.sk.kbon main{padding-bottom:430px}
+#kb{position:fixed;left:0;right:0;bottom:0;z-index:35;background:#1a1a1a;padding:12px;display:grid;gap:8px;box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+#kb .kr{display:flex;gap:8px;justify-content:center}
+#kb button{all:unset;box-sizing:border-box;flex:1;max-width:130px;height:70px;border-radius:12px;background:#3a3a3a;color:#fff;font:600 28px "Open Sans",sans-serif;display:grid;place-items:center}
+#kb button:active{background:var(--or);color:#000}
+#kb button.w{max-width:200px;flex:1.6;background:#555;font-size:20px}#kb button.sp{max-width:760px;flex:7}#kb button.ok{background:var(--or);color:#000}
 /* Tilføjet til den rigtige version */
 .ov{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
 .ov[hidden]{display:none}
@@ -204,7 +227,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 </head>
 <body>
 <header>
-  <div class="bar"><span class="logo"><svg viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" aria-hidden="true"><path d="M10 9h22l4 5h5v4h4v-4M10 9v4H6v6H2M10 9V5h12M41 26v-8M6 19v6h4l4 6h20l7-5"/><path d="M26 11l-6 9h6l-3 7" stroke-width="2.8"/></svg>Rs - Service<small>Værksted</small></span><span id="run" style="margin-left:auto"></span><button class="tab" id="who" style="padding:8px 6px"></button></div>
+  <div class="bar"><span class="logo"><svg viewBox="0 0 48 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" aria-hidden="true"><path d="M10 9h22l4 5h5v4h4v-4M10 9v4H6v6H2M10 9V5h12M41 26v-8M6 19v6h4l4 6h20l7-5"/><path d="M26 11l-6 9h6l-3 7" stroke-width="2.8"/></svg>Rs - Service<small>Værksted</small></span><span id="clock" style="margin-left:auto" hidden></span><span id="run" style="margin-left:auto"></span><button class="tab" id="who" style="padding:8px 6px"></button></div>
   <nav class="tabs" role="tablist" hidden>
     <button class="tab" role="tab" data-v="cal" aria-selected="true" id="tcal" hidden>Kalender</button>
     <button class="tab" role="tab" data-v="today" aria-selected="false" id="ttoday" hidden>Dagens opgaver</button>
@@ -238,6 +261,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const enc = encodeURIComponent;
 const ST = [['ny','Ny booking','#7fb3ff'],['bekraeftet','Bekræftet','#F2AA47'],['modtaget','Bil modtaget','#c9a3ff'],['i_gang','I gang','#ffd166'],['klar','Klar til afhentning','#5fd38d'],['afsluttet','Afsluttet','#bdbdbd'],['annulleret','Annulleret','#e08080']];
 const stOf = k => ST.find(s => s[0] === k) || ST[0];
+// Skærmtilstand slås til med ?skaerm=1 og huskes i browseren (?skaerm=0 slår fra)
+let SK = false, SKOUT = 0, OFF = false;
+try { const q = new URLSearchParams(location.search).get('skaerm'); if (q !== null) q === '1' ? localStorage.setItem('rs-skaerm', '1') : localStorage.removeItem('rs-skaerm'); SK = localStorage.getItem('rs-skaerm') === '1'; } catch(e) {}
+document.documentElement.classList.toggle('sk', SK); window.RS_SK = SK; window.RS_LAST = Date.now();
 const MECH_ST = ['modtaget','i_gang','klar'];
 const DOW = ['søn','man','tir','ons','tor','fre','lør'], MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -259,6 +286,7 @@ const saveSes = s => { SES = s; try { s ? localStorage.setItem('rs-v-ses', JSON.
 async function authPost(path, body){
   const r = await fetch(AUTH + path, {method:'POST', headers:{apikey:CFG.key, 'Content-Type':'application/json'}, body:JSON.stringify(body)});
   const j = await r.json().catch(() => ({}));
+  if (r.status >= 500 || r.status === 429) throw Object.assign(new Error('Serveren svarer ikke lige nu – prøv igen om lidt'), {net:true});
   if (!r.ok) throw new Error(r.status === 400 ? 'Forkert brugernavn eller kodeord' : (j.error_description || j.msg || 'Login fejlede'));
   return j;
 }
@@ -268,7 +296,7 @@ async function token(){
   if (!SES) throw new Error('Du er ikke logget ind');
   if (Date.now() > SES.exp){
     refreshing = refreshing || authPost('/token?grant_type=refresh_token', {refresh_token:SES.rt}).then(keep).finally(() => refreshing = null);
-    try { await refreshing; } catch(e) { loggedOut(); throw new Error('Du er logget ud – log ind igen'); }
+    try { await refreshing; } catch(e) { if (e.net || e instanceof TypeError) throw new Error('Ingen forbindelse – prøver igen'); loggedOut(); throw new Error('Du er logget ud – log ind igen'); }
   }
   return SES.at;
 }
@@ -443,7 +471,7 @@ function vMek(){
     return `<button class="mcard" data-mw="${w.id}"><b>${esc(w.name)}</b>
       <span class="${o ? 'st1' : 'st0'}">${o ? '● Mødt ind ' + hm(o.started_at) : '○ Ikke mødt ind'}</span>
       ${r ? `<span class="run">⏱ ${esc(rj?.vehicles?.plate || 'opgave #' + r.job_id)} · ${dur(ms(r.started_at))}</span>` : ''}
-      <span class="who" style="margin:0">${n} opgave${n === 1 ? '' : 'r'} i dag</span></button>`; };
+      <span class="who" style="margin:0">${n} opgave${n === 1 ? '' : 'r'} i dag</span>${SK ? `<div class="mjobs">${jobsOn(today).filter(j => j.worker_id === w.id).slice(0, 6).map(j => `<span style="--c:${stOf(j.status)[2]}"><i>${hm(j.starts_at)}</i><em>${esc(j.vehicles?.plate || '—')}</em><small>${esc(svcs(j).join(', '))}</small></span>`).join('')}</div>` : ''}</button>`; };
   if (!MW || !W.find(w => w.id === MW)) return `<h2 style="font-size:22px;margin:4px 0 12px">Hvem er du?</h2><div class="mgrid">${ws.map(btn).join('')}</div>
      <p class="who">Tryk på dit navn for at se din dag, møde ind og stemple tid på dine opgaver. Du skal bruge din pinkode til at stemple.</p>`;
   const w = W.find(x => x.id === MW), o = onShift(w.id), r = runningOf(w.id), isToday = MD === today;
@@ -630,6 +658,10 @@ function hdr(){
   const n = TT.filter(t => !t.ended_at).length;
   $('run').innerHTML = ME && n ? `<button class="btn" data-v2="shop" style="padding:6px 12px;min-height:36px;font-size:12px">⏱ ${n} kører</button>` : '';
   $('who').textContent = SES ? (ME?.name || '') + ' · Log ud' : '';
+  // På værkstedsskærmen er Log ud skjult. 5 hurtige tryk på logoet viser den i et minut.
+  $('who').hidden = SK && !!ME && !boss() && Date.now() > SKOUT;
+  if (SK) $('clock').textContent = `${dayLabel(new Date())} · ${hm(new Date())}`;
+  $('clock').hidden = !SK;
   document.querySelector('.tabs').hidden = !ME;
   $('tnew').hidden = $('tadmin').hidden = $('tkunder').hidden = $('tcal').hidden = document.querySelector('.fab').hidden = !boss();
   $('ttoday').hidden = !ME || boss();
@@ -638,6 +670,7 @@ function hdr(){
 function render(){
   hdr();
   if (!SES){ $('main').innerHTML = vLogin(); return; }
+  if (!ME && OFF){ $('main').innerHTML = `<div class="login"><div class="box"><h2>Ingen forbindelse</h2><p>Appen prøver selv igen om et øjeblik.</p></div></div>`; return; }
   if (!ME){ $('main').innerHTML = `<div class="login"><div class="box"><h2>Ikke sat op endnu</h2><p>Din bruger er logget ind, men er ikke tilknyttet værkstedet. Kontakt Michael.</p></div></div>`; return; }
   if (!boss() && ['cal','new','admin','kunder'].includes(V)) V = 'today';
   if (boss() && V === 'today') V = 'cal';
@@ -938,13 +971,68 @@ document.addEventListener('keydown', e => {
 });
 
 async function start(){
+  OFF = false;
   try {
     const r = await get(`/staff?select=name,role,active&id=eq.${SES.uid}`); ME = r[0]?.active ? r[0] : null;
     if (ME) await load();
-  } catch(e) { toast(e.message); }
+    if (ME && SK && !boss()) V = 'mek';
+  } catch(e) { toast(e.message); if (SES){ OFF = true; ME = null; setTimeout(start, 5000); } }
   render();
 }
 render(); if (SES) start();
+
+// ---------- Skærmtilstand: tilbage til oversigten, skærmtastatur ----------
+if (SK){
+  ['pointerdown','keydown','input','wheel','touchmove'].forEach(n => document.addEventListener(n, () => window.RS_LAST = Date.now(), {capture:true, passive:true}));
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  let taps = [];
+  document.querySelector('.logo').addEventListener('click', () => { taps = [...taps.filter(x => Date.now() - x < 3000), Date.now()]; if (taps.length >= 5){ taps = []; SKOUT = Date.now() + 60000; hdr(); } });
+  setInterval(async () => {
+    hdr(); if (!ME || boss()) return;
+    // 1 minut uden berøring – 3 minutter hvis et arbejdskort er åbent (man kan være gået ud til bilen)
+    if (Date.now() - window.RS_LAST < ($('sheet').hidden ? 60000 : 180000)) return;
+    const today = iso(new Date()), home = V === 'mek' && !MW && MD === today && $('sheet').hidden && $('pin').hidden && $('qv').hidden;
+    if (home) return;
+    document.activeElement?.blur?.(); closeAll(); $('qv').hidden = true; V = 'mek'; MW = 0; MD = today; sel = today; wk = monday(new Date()); window.scrollTo?.(0, 0);
+    await refresh();
+  }, 5000);
+
+  // Skærmtastatur (der sidder intet tastatur ved skærmen)
+  const kb = document.createElement('div'); kb.id = 'kb'; kb.hidden = true; document.body.append(kb);
+  let el = null, up = false, sym = false, phys = false;
+  const L = ['qwertyuiopå', 'asdfghjklæø', 'zxcvbnm,.-'], S = ['1234567890', '@#&/()+=%', '!?:;"\'*_-'], N = ['123', '456', '789'];
+  const key = (v, t, c = '') => `<button type="button" data-kb="${esc(v)}" class="${c}">${t}</button>`;
+  const draw = () => {
+    const num = /numeric|decimal/.test(el.dataset.im || '') || el.type === 'tel';
+    const row = s => [...s].map(c => { const x = up && !sym ? c.toUpperCase() : c; return key(x, esc(x)); }).join('');
+    kb.innerHTML = num
+      ? N.map(r => `<div class="kr">${row(r)}</div>`).join('') + `<div class="kr">${el.dataset.im === 'decimal' ? key(',', ',') : key('bs', '⌫')}${key('0', '0')}${el.dataset.im === 'decimal' ? key('bs', '⌫') : ''}${key('ok', 'Færdig', 'ok')}</div>`
+      : `<div class="kr">${row('1234567890')}</div>` + (sym ? S.slice(1) : L.slice(0, 2)).map(r => `<div class="kr">${row(r)}</div>`).join('')
+        + `<div class="kr">${sym ? '' : key('up', '⇧', 'w')}${sym ? '' : row(L[2])}${key('bs', '⌫', 'w')}</div>`
+        + `<div class="kr">${key('sym', sym ? 'ABC' : '#+=', 'w')}${key(' ', 'Mellemrum', 'sp')}${el.tagName === 'TEXTAREA' ? key('nl', '↵', 'w') : ''}${key('ok', 'Færdig', 'w ok')}</div>`;
+  };
+  const show = on => { kb.hidden = !on; document.documentElement.classList.toggle('kbon', on); };
+  document.addEventListener('focusin', e => {
+    const t = e.target; if (phys || !(t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|tel|email|password)$/.test(t.type)))) return;
+    if (t.inputMode !== 'none'){ t.dataset.im = t.inputMode; t.inputMode = 'none'; }
+    el = t; sym = false; up = t.tagName === 'TEXTAREA' && !t.value; draw(); show(true); setTimeout(() => t.scrollIntoView?.({block:'center'}), 50);
+  });
+  document.addEventListener('focusout', () => setTimeout(() => { if (!kb.contains(document.activeElement) && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) show(false); }, 50));
+  document.addEventListener('keydown', e => { if (e.isTrusted){ phys = true; show(false); } });
+  setInterval(() => { if (!kb.hidden && !el?.isConnected) show(false); }, 500);
+  kb.addEventListener('pointerdown', e => {
+    e.preventDefault(); const b = e.target.closest('[data-kb]'); if (!b || !el) return; const v = b.dataset.kb;
+    if (v === 'ok'){ el.blur(); show(false); return; }
+    if (v === 'up'){ up = !up; draw(); return; }
+    if (v === 'sym'){ sym = !sym; draw(); return; }
+    let a = el.selectionStart ?? el.value.length, z = el.selectionEnd ?? a;
+    if (v === 'bs'){ if (a === z) a = Math.max(0, a - 1); el.setRangeText('', a, z, 'end'); }
+    else el.setRangeText(v === 'nl' ? '\n' : v, a, z, 'end');
+    el.dispatchEvent(new Event('input', {bubbles:true}));
+    if (up && v.length === 1 && v !== ' '){ up = false; draw(); }
+  });
+  kb.addEventListener('mousedown', e => e.preventDefault());
+}
 setInterval(() => {
   if (!ME || !$('pin').hidden) return; const a = document.activeElement?.tagName;
   if (a === 'INPUT' || a === 'TEXTAREA' || V === 'admin') { hdr(); return; }
@@ -960,7 +1048,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '26', APP_D = '2026-12-22 08:04';
+const APP_V = '28', APP_D = '2026-12-28 06:19';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
@@ -971,7 +1059,8 @@ async function check(){
   try {
     const r = await fetch('../version.json?t=' + Date.now(), {cache:'no-store'});
     const j = await r.json();
-    if (j.v && j.v !== APP_V){
+    if (j.v && j.v !== APP_V && window.RS_SK && Date.now() - window.RS_LAST > 60000){ location.reload(); return; }
+    if (j.v && j.v !== APP_V && !window.RS_SK){
       shown = true;
       const b = document.createElement('button'); b.className = 'newver';
       b.textContent = `Ny version klar (${j.v}) – tryk for at opdatere`;

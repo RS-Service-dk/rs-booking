@@ -4,7 +4,7 @@
 #   Slå fra:  bash kiosk.sh fra
 # Kan køres igen uden problemer. Gemmer ingen kodeord.
 set -e
-URL="https://rs-service-dk.github.io/rs-booking/apps/vaerksted/"
+URL="https://rs-service-dk.github.io/rs-booking/apps/vaerksted/?skaerm=1"
 AUTO="$HOME/.config/labwc/autostart"
 RUN="$HOME/.local/bin/rs-kiosk"
 
@@ -21,27 +21,44 @@ if ! command -v chromium >/dev/null && ! command -v chromium-browser >/dev/null;
   echo "Installerer Chromium…"; sudo apt-get update && sudo apt-get install -y chromium
 fi
 
+NY=1; if grep -qs rs-kiosk "$AUTO"; then NY=0; fi
 mkdir -p "$(dirname "$AUTO")" "$(dirname "$RUN")"
-cat > "$RUN" <<KIOSK
+cat > "$RUN.ny" <<KIOSK
 #!/bin/bash
 # Startes af labwc. Venter på nettet, og starter browseren igen, hvis den lukker.
 CH=\$(command -v chromium || command -v chromium-browser)
 until curl -sfo /dev/null --max-time 10 "$URL"; do sleep 3; done
 while true; do
-  # Ingen "gendan sider"-boble efter strømsvigt
+  # Ingen "gendan sider"-boble efter strømsvigt, og spørg aldrig om at gemme kodeord
   P="\$HOME/.config/chromium/Default/Preferences"
-  [ -f "\$P" ] && sed -i 's/"exit_type":"[^"]*"/"exit_type":"Normal"/; s/"exited_cleanly":false/"exited_cleanly":true/' "\$P"
+  python3 - "\$P" <<'PY'
+import json, os, sys
+p = sys.argv[1]; d = {}
+try: d = json.load(open(p))
+except Exception: pass
+d.setdefault('profile', {}).update(exit_type='Normal', exited_cleanly=True, password_manager_enabled=False)
+d['credentials_enable_service'] = False
+os.makedirs(os.path.dirname(p), exist_ok=True)
+json.dump(d, open(p + '.ny', 'w')); os.replace(p + '.ny', p)
+PY
   "\$CH" --kiosk --ozone-platform=wayland --password-store=basic --no-first-run --noerrdialogs \\
     --disable-infobars --disable-session-crashed-bubble --disable-features=Translate \\
     --overscroll-history-navigation=0 --disable-pinch "$URL"
   sleep 3
 done
 KIOSK
-chmod +x "$RUN"
-fjern; echo "$RUN &" >> "$AUTO"
+chmod +x "$RUN.ny"; mv "$RUN.ny" "$RUN"
 
-echo "Slår pauseskærm fra og automatisk login til…"
-sudo raspi-config nonint do_blanking 1
-sudo raspi-config nonint do_boot_behaviour B4
-
-echo; echo "Færdig. Genstart med:  sudo reboot"
+if [ "$NY" = 1 ]; then
+  echo "Slår pauseskærm fra og automatisk login til…"
+  sudo raspi-config nonint do_blanking 1
+  sudo raspi-config nonint do_boot_behaviour B4
+  echo "$RUN &" >> "$AUTO"
+  echo; echo "Færdig. Genstart med:  sudo reboot"
+else
+  # Allerede sat op: genstart kun browseren med det nye program (kræver ingen adgangskode)
+  pkill -f "$RUN" || true; pkill -f chromium || true; sleep 2
+  export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
+  setsid nohup "$RUN" >/dev/null 2>&1 < /dev/null &
+  echo "Færdig. Skærmen er opdateret og starter igen om et øjeblik."
+fi

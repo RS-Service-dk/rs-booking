@@ -78,4 +78,6 @@ Raspberry Pi OS (64-bit) med skrivebord. Åbn en terminal på Pi'en (ikke som ro
 curl -fO https://rs-service-dk.github.io/rs-booking/tools/kiosk.sh
 bash kiosk.sh && sudo reboot
 ```
-Pi'en starter derefter selv værkstedsappen i fuld skærm. Log ind én gang med værkstedets login. Slå fra igen: `bash kiosk.sh fra`.
+Pi'en starter derefter selv værkstedsappen i fuld skærm. Log ind én gang med værkstedets login. Slå fra igen: `bash kiosk.sh fra`. Kør de to linjer igen for at opdatere kiosk-programmet (kræver ingen adgangskode, når det er sat op).
+
+Skærmtilstand (`?skaerm=1`, huskes i browseren): starter på Mekanikere, går tilbage dertil efter 1 minut uden berøring (3 minutter med åbent arbejdskort), har skærmtastatur, opdaterer sig selv og skjuler Log ud. 5 hurtige tryk på logoet viser Log ud i et minut.
