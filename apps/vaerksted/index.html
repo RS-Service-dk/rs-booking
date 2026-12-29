@@ -204,6 +204,22 @@ button.tvn{cursor:pointer}button.tvn:hover{background:var(--soft)}button.tvn:foc
  .kk .parts .btn{border-radius:100px;padding:8px 16px;text-align:center;font:700 13px Inter,sans-serif}
  .sk .sheet.kort{padding:16px}.sk .sheet.kort .panel{width:min(1880px,100%)}
 }
+/* Live-overblik */
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-bottom:22px}
+.lk{all:unset;box-sizing:border-box;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;min-width:0}
+.lk.gang{cursor:pointer;border-color:var(--or)}.lk.gang:hover{box-shadow:0 0 0 2px var(--or)}.lk:focus-visible{outline:3px solid var(--or);outline-offset:2px}.lk.ude{opacity:.6}
+.ltop{display:flex;align-items:center;gap:10px;justify-content:space-between}.ltop h3{font:600 24px/1.1 Outfit,sans-serif;margin:0;text-transform:none;letter-spacing:0;color:var(--ink)}
+.lst{font:700 12px Inter,sans-serif;color:var(--mut);white-space:nowrap}.gang .lst{color:#1e8e4e}
+.lbil{margin-top:12px;font-weight:600}.lsv{margin:6px 0 0;font-size:15px;min-height:1.5em}
+.lur{font:600 46px/1 Outfit,sans-serif;font-variant-numeric:tabular-nums;margin-top:12px}.lsid{margin:4px 0 12px;font-size:13px;color:var(--mut)}
+.lbar{height:10px;border-radius:10px;background:var(--line);overflow:hidden}.lbar i{display:block;height:100%;background:var(--or);border-radius:10px}.lbar.over i{background:#d64533}
+.ltid{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:6px}.lover{color:#c0392b!important}
+.lintet{font:600 22px Outfit,sans-serif;color:var(--mut);margin:18px 0}.lnext{margin:12px 0 0;font-size:13.5px;color:var(--mut)}
+.lfod{display:flex;gap:16px;flex-wrap:wrap;margin-top:auto;padding-top:12px;font-size:13px;color:var(--mut)}.lfod b{color:var(--ink)}
+.lh{font:600 20px Outfit,sans-serif;margin:0 0 8px}.lwrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.ltab{width:100%;border-collapse:collapse;font-size:15px}.ltab th{font:700 12px Inter,sans-serif;text-align:left;background:#000;color:#fff;padding:10px 14px;white-space:nowrap}
+.ltab td{padding:10px 14px;border-top:1px solid var(--line);vertical-align:middle}.ltab .n{text-align:right;font-variant-numeric:tabular-nums}.ltab small{color:var(--mut);font-size:13px}
+.ltab tbody tr[data-j]{cursor:pointer}.ltab tbody tr[data-j]:hover{background:var(--soft)}.ltab .lt{min-width:170px}.ltab .faerdig{opacity:.55}.ltab .link{text-decoration:none}
 /* Mekanikernes egen side */
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:18px}
 .mcard{all:unset;cursor:pointer;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:6px}
@@ -281,6 +297,7 @@ button.tvn{cursor:pointer}button.tvn:hover{background:var(--soft)}button.tvn:foc
   <div class="bar"><span class="logo"><svg viewBox="56 36 1426 268" fill="currentColor" fill-rule="evenodd" role="img" aria-label="Rs-Service"><path d="M361 36.5L357.5 39L262.5 142L263 144.5L309 144.5L310 146L274 183L247.5 184L231.5 245L232 247.5L236 246.5L328 189.5L329.5 188L328 186.5L313.5 186L392.5 117L391 115.5L352 115L430 38L430 37ZM152 37.5L151 55L152 70L209 70.5L210.5 73L210.5 86L209 87.5L112 87.5L110.5 90L110.5 158L109 159.5L90 159.5L88.5 158L88 95.5L85 94.5L72 94.5L57.5 108L56.5 112L56.5 167L67.5 180L67.5 258L69 259.5L90.5 259L90.5 196L94 194L104 193.5L108.5 195L108.5 258L110 259.5L170 259.5L215 298.5L220 302.5L223 303.5L383 303.5L385.5 302L386 269L387 267.5L390 267.5L402 267.5L404 269L405 297L405.5 302L407 303.5L446 303.5L472 278L472.5 167L454.5 133L451 129.5L404 129.5L403 132L402 166.5L392 167.5L387 166L386.5 148L385 146.5L367.5 163L366.5 165L366.5 181L368 189.5L419 190L423 188.5L427.5 182L428 158L429 156.5L434 156.5L439 164L441.5 171L441.5 268L440.5 271L433 279.5L426 280L423.5 279L422.5 248L422 246.5L420 245.5L368 245.5L366 246.5L364.5 250L364.5 270L363 271.5L229 272.5L224 270L183 233.5L136 233.5L135 216L134.5 129L134.5 116L136 113.5L271 113.5L293.5 90L294 88L245 87.5L243.5 84L243.5 75L245 71L304 70.5L305.5 68L305.5 39L304 37.5ZM537 103.5L535 105L534.5 109L535 220.5L536 221.5L558 221.5L560.5 220L560.5 180L562 177.5L565 177.5L566 178.5L592 178.5L599 180.5L605 186L608.5 192L610.5 200L612.5 219L614 221L641.5 221L642.5 216L640.5 211L640.5 199L639.5 198L638.5 189L633.5 179L629 174.5L622.5 171L633.5 163L637.5 157L640.5 149L640.5 128L639.5 127L639.5 124L634.5 116L627 109.5L620 106.5L611 104.5L599 104.5L597 103.5ZM914 104L905 104.5L896 107.5L891.5 110L883.5 119L878.5 132L878.5 144L883 157L891 166.5L899 170.5L909 172.5L943 173L952 174.5L958.5 181L959.5 189L958.5 192L954 196.5L948 198.5L889 198.5L886 199.5L884.5 201L884.5 221L957 221.5L969 219.5L975 216.5L980 212L984.5 206L989.5 191L988.5 177L983.5 164L977 157.5L967 152.5L949 150.5L920 150.5L915 149.5L909.5 145L907.5 138L908.5 137L908.5 133L913 128.5L920 126.5L978 126.5L981 125.5L982.5 124L982.5 106L981.5 104ZM1279 104L1276 104.5L1274.5 106L1274.5 125L1275.5 127L1294 128L1298.5 127L1299.5 123L1298.5 105L1295 103.5ZM561.5 127L565 126L601 126.5L604 127.5L608.5 130L611.5 135L612 142L610 149L605 153.5L597 155L562 155L561 149ZM674 135.5L669 136.5L663 139.5L658.5 144L654.5 152L653.5 164L657.5 175L663 182L671 186.5L676 187.5L709 188.5L713.5 193L713.5 198L711 200.5L708 201.5L678 201.5L677 202.5L657 201.5L654.5 204L654.5 217L655.5 221L715 221.5L721 220.5L728 217.5L735.5 209L738.5 201L738.5 188L735.5 180L729 173.5L719 169.5L704 169.5L703 168.5L687 168.5L684 167.5L680.5 164L680.5 159L685 155.5L733 155.5L734.5 154L734.5 138L733.5 136ZM1033 136L1027 136.5L1015 141.5L1007.5 149L1001.5 160L1001.5 163L999.5 167L999.5 173L998.5 174L998.5 182L999.5 183L999.5 189L1004.5 203L1014 213.5L1026 219.5L1034 221.5L1075 221.5L1076.5 218L1076.5 207L1075 202.5L1041 201.5L1040 200.5L1037 200.5L1033 199L1030.5 197L1028 193L1027.5 190L1028 188.5L1074 188L1075.5 187L1076.5 184L1075.5 170L1071 168.5L1029 168.5L1027.5 167L1029.5 160L1036 155.5L1075 154.5L1076.5 150L1075.5 136ZM1095 135.5L1092.5 139L1092.5 217L1095 221.5L1117 221.5L1118.5 220L1118.5 158L1119.5 156L1130 155.5L1133 156.5L1137.5 162L1139 174.5L1163 174.5L1163.5 158L1162.5 157L1162.5 152L1160.5 146L1157 141.5L1153 138.5L1146 136.5L1134 135.5ZM1167 135.5L1166.5 140L1168.5 143L1169.5 148L1172.5 153L1175.5 163L1184.5 183L1195.5 213L1200 221L1226 221.5L1227.5 220L1247 174L1249.5 171L1249.5 169L1252.5 164L1255.5 155L1259.5 148L1259.5 146L1262.5 140L1262.5 136L1240 135.5L1237 136L1232.5 144L1232.5 146L1227.5 156L1226.5 161L1221.5 171L1220.5 176L1218.5 178L1217.5 183L1214 190.5L1193.5 137L1191 135.5ZM1276 135.5L1274.5 138L1274.5 220L1276 221.5L1298 221.5L1299.5 220L1299.5 138L1298 135.5ZM1348 136L1335 138.5L1330 141.5L1322.5 149L1318.5 156L1315.5 170L1315.5 186L1318 196L1317.5 197L1321.5 205L1323.5 208L1333 216.5L1345 220.5L1350 221.5L1392 221.5L1393.5 220L1393.5 203L1392 201.5L1367 202.5L1357 201.5L1352 199.5L1347 196L1342.5 190L1341 182L1340.5 176L1343 165L1345.5 161L1350 157.5L1355 155.5L1362 154.5L1391 155.5L1393 154.5L1393 136ZM1438 135.5L1423 139.5L1411.5 150L1408.5 155L1409.5 156L1407.5 159L1403.5 173L1403.5 183L1408.5 201L1411.5 206L1420 214.5L1431 219.5L1440 221.5L1480 221.5L1481 218L1481 206L1480 202.5L1453 202.5L1442 201L1435.5 197L1432.5 191L1433 188.5L1478 188.5L1480 187.5L1481 184L1481 172L1480 169L1434 168.5L1432.5 167L1434.5 160L1441 155.5L1451 154.5L1480 154.5L1481 147L1480.5 136ZM789 165L787.5 168L787.5 174L787.5 183L789 186.5L826 187L829 186L830.5 184L830.5 169L828 164.5Z"/></svg><small>Værksted</small></span><span id="clock" style="margin-left:auto" hidden></span><span id="run" style="margin-left:auto"></span><button class="tab" id="who" style="padding:8px 6px"></button></div>
   <nav class="tabs" role="tablist" hidden>
     <button class="tab" role="tab" data-v="cal" aria-selected="true" id="tcal" hidden>Kalender</button>
+    <button class="tab" role="tab" data-v="live" aria-selected="false" id="tlive" hidden>Live</button>
     <button class="tab" role="tab" data-v="today" aria-selected="false" id="ttoday" hidden>Dagens opgaver</button>
     <button class="tab" role="tab" data-v="new" aria-selected="false" id="tnew" hidden>Nye bookinger <b id="ncount" hidden></b></button>
     <button class="tab" role="tab" data-v="shop" aria-selected="false">På værkstedet</button>
@@ -314,6 +331,7 @@ const ST = [['ny','Ny booking','#7fb3ff'],['bekraeftet','Bekræftet','#F2AA47'],
 const stOf = k => ST.find(s => s[0] === k) || ST[0];
 // Skærmtilstand slås til med ?skaerm=1 og huskes i browseren (?skaerm=0 slår fra)
 let SK = false, SKOUT = 0, OFF = false;
+const LIVE = new URLSearchParams(location.search).get('live') === '1'; window.RS_LIVE = LIVE;   // eget vindue med kun overblikket
 try { const q = new URLSearchParams(location.search).get('skaerm'); if (q !== null) q === '1' ? localStorage.setItem('rs-skaerm', '1') : localStorage.removeItem('rs-skaerm'); SK = localStorage.getItem('rs-skaerm') === '1'; } catch(e) {}
 document.documentElement.classList.toggle('sk', SK); window.RS_SK = SK; window.RS_LAST = Date.now();
 const MECH_ST = ['modtaget','i_gang','klar'];
@@ -343,10 +361,17 @@ async function authPost(path, body){
 }
 const keep = j => saveSes({at:j.access_token, rt:j.refresh_token, exp:Date.now() + (j.expires_in - 60) * 1000, uid:j.user?.id || SES?.uid});
 let refreshing = null;
+// Flere vinduer deler login. Kun ét fornyer ad gangen, og de andre bruger det, der allerede er hentet.
+const gemtSes = () => { try { return JSON.parse(localStorage.getItem('rs-v-ses')); } catch(e) { return null; } };
+async function forny(){
+  const g = gemtSes(); if (g && g.uid === SES?.uid && g.exp > Date.now()){ SES = g; return; }
+  keep(await authPost('/token?grant_type=refresh_token', {refresh_token:(g && g.uid === SES?.uid ? g : SES).rt}));
+}
+const fornyLaas = () => navigator.locks?.request ? navigator.locks.request('rs-login', forny) : forny();
 async function token(){
   if (!SES) throw new Error('Du er ikke logget ind');
   if (Date.now() > SES.exp){
-    refreshing = refreshing || authPost('/token?grant_type=refresh_token', {refresh_token:SES.rt}).then(keep).finally(() => refreshing = null);
+    refreshing = refreshing || fornyLaas().finally(() => refreshing = null);
     try { await refreshing; } catch(e) { if (e.net || e instanceof TypeError) throw new Error('Ingen forbindelse – prøver igen'); loggedOut(); throw new Error('Du er logget ud – log ind igen'); }
   }
   return SES.at;
@@ -691,6 +716,60 @@ function boardWeek(ds, head){
     ${ws.map(w => { const l = all.filter(j => j.worker_id === w.id); return row(w.name, ant(l), l, w.id); }).join('')}
     ${none.length ? row('Ikke fordelt', ant(none), none, 0) : ''}${row('Lånebil', '', all.filter(j => j.loan_car), 0, true)}</div>`;
 }
+// ---------- Live: hvem arbejder på hvad lige nu (kun Dannie) ----------
+const hms = m => { const x = Math.max(0, Math.floor(m / 1000)); return `${Math.floor(x / 3600)}:${String(Math.floor(x / 60) % 60).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+const maaler = (used, booked) => { const over = used > booked; return `<div class="lbar${over ? ' over' : ''}"><i style="width:${booked ? Math.min(100, used / booked * 100) : 0}%"></i></div>`; };
+const rest = (used, booked) => used > booked + 3e4 ? `<b class="lover">${dur(used - booked)} t over</b>` : `${dur(booked - used)} t tilbage`;
+function vLive(){
+  const k = iso(new Date()), ws = W.filter(w => w.active || runningOf(w.id));
+  const idag = [...JOBS.values()].filter(j => !['ny','annulleret'].includes(j.status) && (jobDay(j) === k || MECH_ST.includes(j.status)));
+  const koerer = j => (j.job_time || []).some(l => !l.ended_at);
+  const kort = w => {
+    const r = runningOf(w.id), s = onShift(w.id), j = r && JOBS.get(r.job_id), v = j?.vehicles || {};
+    const paa = TT.filter(x => x.worker_id === w.id && new Date(x.ended_at || Date.now()) >= dayStart()).reduce((a, x) => a + ms(Math.max(new Date(x.started_at), dayStart()), x.ended_at), 0);
+    const next = jobsOn(k).find(x => x.worker_id === w.id && ['bekraeftet','modtaget'].includes(x.status));
+    const fod = `<div class="lfod"><span>Mødetid <b>${dur(shiftMsToday(w.id))}</b></span><span>På biler <b>${dur(paa)}</b></span>${s ? `<span>Mødt <b>${hm(s.started_at)}</b></span>` : ''}</div>`;
+    const naeste = next ? `<p class="lnext">Næste: <b>${hm(next.starts_at)}</b> · ${esc(next.vehicles?.plate || '—')} · ${esc(svcs(next).join(', '))}</p>` : '';
+    if (!r) return `<div class="lk ${s ? 'vent' : 'ude'}"><div class="ltop"><h3>${esc(w.name)}</h3><span class="lst">${s ? 'Mødt ind' : shiftMsToday(w.id) ? 'Gået hjem' : 'Ikke mødt ind'}</span></div><div class="lintet">${s ? 'Ingen tid i gang' : '—'}</div>${naeste}${fod}</div>`;
+    const used = j ? jobMs(j) : ms(r.started_at), booked = (j?.minutes || 0) * 6e4;
+    return `<button class="lk gang" data-j="${j?.id || ''}"><div class="ltop"><h3>${esc(w.name)}</h3><span class="lst">● Arbejder</span></div>
+      <div class="lbil"><span class="plate">${esc(v.plate || '#' + r.job_id)}</span> ${esc(v.make_model || '')}</div><p class="lsv">${j ? esc(svcs(j).join(', ')) : ''}</p>
+      <div class="lur" data-t0="${esc(r.started_at)}">${hms(ms(r.started_at))}</div><p class="lsid">i gang siden ${hm(r.started_at)}</p>
+      ${booked ? `<div data-lj="${j.id}">${liveTid(used, booked)}</div>` : ''}${naeste}${fod}</button>`; };
+  const n = ws.filter(w => runningOf(w.id)).length, brugt = idag.reduce((a, j) => a + jobMs(j), 0), book = idag.reduce((a, j) => a + j.minutes * 6e4, 0);
+  const orden = j => koerer(j) ? 0 : ['i_gang','modtaget'].includes(j.status) ? 1 : j.status === 'bekraeftet' ? 2 : j.status === 'klar' ? 3 : 4;
+  idag.sort((a, b) => orden(a) - orden(b) || a.starts_at.localeCompare(b.starts_at));
+  return `<div class="cvbar"><h2>Lige nu</h2>${LIVE ? '' : '<button class="today-btn" id="liveud">Åbn i eget vindue</button>'}</div>
+    <div class="sum"><span><b>${n}</b> af ${ws.length} arbejder på en bil</span><span><b>${dur(brugt)}</b> t brugt af ${dur(book)} t booket</span><span><b>${idag.filter(j => j.status === 'klar').length}</b> klar til afhentning</span><span id="livekl">Opdateret ${hm(LIVET)}</span></div>
+    <div class="lgrid">${ws.map(kort).join('')}</div>
+    <h3 class="lh">Dagens biler</h3>
+    <div class="lwrap"><table class="ltab"><thead><tr><th>Bil</th><th>Opgave</th><th>Mekaniker</th><th>Status</th><th class="n">Booket</th><th class="n">Brugt</th><th>Tidsforbrug</th></tr></thead><tbody>
+    ${idag.map(j => { const s = stOf(j.status), v = j.vehicles || {}, used = jobMs(j), b = j.minutes * 6e4;
+      return `<tr data-j="${j.id}"${j.status === 'afsluttet' ? ' class="faerdig"' : ''}><td><button class="link"><b>${esc(v.plate || '—')}</b></button><br><small>${esc(v.make_model || '')}</small></td><td>${esc(svcs(j).join(', '))}</td><td>${j.worker_id ? esc(wName(j.worker_id)) : '—'}</td><td><span class="pill" style="--c:${s[2]}">${koerer(j) ? '⏱ ' : ''}${esc(s[1])}</span></td><td class="n">${dur(b)}</td><td class="n" data-lu="${j.id}">${dur(used)}</td><td class="lt" data-lr="${j.id}">${used ? maaler(used, b) + `<small>${rest(used, b)}</small>` : `<small>${['klar','afsluttet'].includes(j.status) ? 'Ingen tid stemplet' : 'Ikke startet'}</small>`}</td></tr>`; }).join('') || '<tr><td colspan="7">Ingen biler i dag.</td></tr>'}</tbody></table></div>`;
+}
+const liveTid = (used, booked) => `${maaler(used, booked)}<div class="ltid"><span>Brugt <b>${dur(used)}</b> af ${dur(booked)} t</span><span>${rest(used, booked)}</span></div>`;
+// Urene tæller hvert sekund. Nye stemplinger og statusskift hentes efter højst 10 sekunder.
+let LIVET = Date.now(), PULS = '';
+setInterval(() => {
+  if (V !== 'live' || !ME) return;
+  document.querySelectorAll('[data-t0]').forEach(x => x.textContent = hms(ms(x.dataset.t0)));
+  if (new Date().getSeconds() % 10) return;
+  document.querySelectorAll('[data-lj]').forEach(x => { const j = JOBS.get(+x.dataset.lj); if (j) x.innerHTML = liveTid(jobMs(j), j.minutes * 6e4); });
+  document.querySelectorAll('[data-lu]').forEach(x => { const j = JOBS.get(+x.dataset.lu); if (j) x.textContent = dur(jobMs(j)); });
+  document.querySelectorAll('[data-lr]').forEach(x => { const j = JOBS.get(+x.dataset.lr), u = j && jobMs(j); if (u) x.innerHTML = maaler(u, j.minutes * 6e4) + `<small>${rest(u, j.minutes * 6e4)}</small>`; });
+}, 1000);
+async function puls(){
+  if (V !== 'live' || !ME || !boss() || document.hidden) return;
+  const a = document.activeElement?.tagName; if ((a === 'INPUT' || a === 'TEXTAREA' || a === 'SELECT') && !$('sheet').hidden) return;
+  const t0 = enc(dayStart().toISOString());
+  try {
+    const r = JSON.stringify(await Promise.all([get('/jobs?select=id,updated_at&order=updated_at.desc&limit=1'),
+      get(`/job_time?select=id,worker_id,ended_at&or=(ended_at.is.null,started_at.gte.${t0})&order=id`), get(`/shifts?select=id,ended_at&or=(ended_at.is.null,started_at.gte.${t0})&order=id`)]));
+    LIVET = Date.now(); if (r !== PULS){ PULS = r; await refresh(); } else if ($('livekl')) $('livekl').textContent = 'Opdateret ' + hm(LIVET);
+    if ($('livekl')) $('livekl').classList.remove('lover');
+  } catch(e) { if ($('livekl')){ $('livekl').textContent = 'Ingen forbindelse siden ' + hm(LIVET); $('livekl').classList.add('lover'); } }
+}
+setInterval(puls, 10000); document.addEventListener('visibilitychange', puls);
 function vToday(){
   if (innerWidth >= 760) return vBoard();
   const k = iso(new Date());
@@ -775,8 +854,8 @@ function hdr(){
   $('who').hidden = SK && !!ME && !boss() && Date.now() > SKOUT;
   if (SK) $('clock').textContent = `${dayLabel(new Date())} · ${hm(new Date())}`;
   $('clock').hidden = !SK;
-  document.querySelector('.tabs').hidden = !ME;
-  $('tnew').hidden = $('tadmin').hidden = $('tkunder').hidden = $('tcal').hidden = document.querySelector('.fab').hidden = !boss();
+  document.querySelector('.tabs').hidden = !ME || (LIVE && boss());
+  $('tnew').hidden = $('tadmin').hidden = $('tkunder').hidden = $('tcal').hidden = $('tlive').hidden = document.querySelector('.fab').hidden = !boss(); if (LIVE || V === 'live') document.querySelector('.fab').hidden = true;
   $('ttoday').hidden = !ME || boss();
   const nn = [...JOBS.values()].filter(j => j.status === 'ny').length; $('ncount').textContent = nn; $('ncount').hidden = !nn;
 }
@@ -785,11 +864,12 @@ function render(){
   if (!SES){ $('main').innerHTML = vLogin(); return; }
   if (!ME && OFF){ $('main').innerHTML = `<div class="login"><div class="box"><h2>Ingen forbindelse</h2><p>Appen prøver selv igen om et øjeblik.</p></div></div>`; return; }
   if (!ME){ $('main').innerHTML = `<div class="login"><div class="box"><h2>Ikke sat op endnu</h2><p>Din bruger er logget ind, men er ikke tilknyttet værkstedet. Kontakt Michael.</p></div></div>`; return; }
-  if (!boss() && ['cal','new','admin','kunder'].includes(V)) V = 'today';
+  if (!boss() && ['cal','new','admin','kunder','live'].includes(V)) V = 'today';
+  if (LIVE && boss()) V = 'live';
   if (boss() && V === 'today') V = 'cal';
   document.querySelectorAll('.tab[data-v]').forEach(t => t.setAttribute('aria-selected', t.dataset.v === V));
-  $('main').classList.toggle('bred', ['cal','today'].includes(V));
-  $('main').innerHTML = V === 'kunder' ? vKunder() : V === 'mek' ? vMek() : V === 'today' ? vToday() : V === 'cal' ? vCal() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
+  $('main').classList.toggle('bred', ['cal','today','live'].includes(V));
+  $('main').innerHTML = V === 'kunder' ? vKunder() : V === 'mek' ? vMek() : V === 'today' ? vToday() : V === 'cal' ? vCal() : V === 'live' ? vLive() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
   if (V === 'admin'){ loadClosed(); loadLimits(); loadBackup(); }
   if (V === 'kunder') searchCustomers();
 }
@@ -957,6 +1037,7 @@ document.addEventListener('click', async e => {
     if (t.id === 'who'){ if (SES) fetch(AUTH + '/logout', {method:'POST', headers:{apikey:CFG.key, Authorization:'Bearer ' + SES.at}}).catch(() => {}); loggedOut(); return; }
     if (q('[data-v2]')){ V = 'shop'; closeAll(); render(); return; }
     if (q('.tab[data-v]')){ V = q('.tab[data-v]').dataset.v; render(); return; }
+    if (t.id === 'liveud'){ window.open(location.pathname + '?live=1', 'rs-live', `popup,width=${Math.min(1500, screen.availWidth)},height=${Math.min(950, screen.availHeight)}`); return; }
     if (q('[data-cv]')){ CV = q('[data-cv]').dataset.cv; try { localStorage.setItem('rs-visning', CV); } catch(e) {} render(); return; }
     if (q('[data-dd]')){ sel = q('[data-dd]').dataset.dd; CV = 'dag'; render(); return; }
     if (t.id === 'tday'){ const n = new Date(); sel = iso(n.getDay() % 6 ? n : addD(monday(n), 7)); const w = monday(new Date(sel + 'T12:00')); const ch = +w !== +wk; wk = w; ch ? await refresh() : render(); return; }
@@ -1250,7 +1331,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '49', APP_D = '2026-12-29 13:42';
+const APP_V = '50', APP_D = '2026-12-29 13:48';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
@@ -1262,6 +1343,7 @@ async function check(){
     const r = await fetch('../version.json?t=' + Date.now(), {cache:'no-store'});
     const j = await r.json();
     if (j.v && j.v !== APP_V && window.RS_SK && Date.now() - window.RS_LAST > 60000){ location.reload(); return; }
+    if (j.v && j.v !== APP_V && window.RS_LIVE && document.getElementById('sheet').hidden){ location.reload(); return; }
     if (j.v && j.v !== APP_V && !window.RS_SK){
       shown = true;
       const b = document.createElement('button'); b.className = 'newver';

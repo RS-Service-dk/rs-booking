@@ -70,6 +70,9 @@ Kunden bekræfter at have læst `apps/booking/privatliv.html`, og tidspunktet ge
   ```
 - Åbn for kunderne: `update public.settings set booking_open = true where id = 1;`
 
+## Live-overblik (kun Dannie)
+Fanen Live viser, hvem der arbejder på hvad, med ure og brugt mod booket tid. `apps/vaerksted/?live=1` er det samme i et vindue for sig. Siden spørger databasen hvert 10. sekund, og henter kun alt igen, når noget er ændret.
+
 ## Versionsnummer
 Begge apps viser "Version N" nederst og tjekker hvert minut `apps/version.json`. Er der en nyere version, vises en orange stribe "Ny version klar – tryk for at opdatere".
 Kør `sh tools/set-version.sh` lige før hver commit, så nummeret følger med.
