@@ -152,6 +152,30 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--or)}
 .tsec>h2 small{font:600 13px "Open Sans",sans-serif;color:var(--mut)}
 .tjob{display:grid;gap:6px;margin-bottom:10px}
 .tjob .row .btn{flex:1}
+/* Dagens opgaver som tavle: én række pr. mekaniker, klokken hen ad toppen */
+.tv{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.tvh,.tvr{display:grid;grid-template-columns:170px minmax(0,1fr)}
+.tvh{background:#000;color:#fff;font:700 14px Inter,sans-serif}
+.tvh>span{padding:9px 14px}.tvh>div{position:relative}
+.tvh i{position:absolute;top:0;bottom:0;padding:9px 0 0 7px;font-style:normal;border-left:1px solid #444}
+.tvr{border-top:2px solid var(--line)}.tvh+.tvr{border-top:0}
+.tvn{all:unset;box-sizing:border-box;padding:12px 14px;display:grid;align-content:center;gap:3px;border-right:2px solid var(--line);min-width:0}
+button.tvn{cursor:pointer}button.tvn:hover{background:var(--soft)}button.tvn:focus-visible{outline:3px solid var(--or);outline-offset:-3px}
+.tvn b{font:600 21px/1.15 Outfit,sans-serif;overflow-wrap:anywhere}
+.tvn small{font:600 12px Inter,sans-serif;color:var(--mut)}.tvn small.on{color:#1e8e4e}.tvn small.run{color:#c0392b;font-weight:700}
+.tvb{position:relative;overflow:hidden}
+.tvb .vl{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}.tvb .vl.half{border-left-style:dashed;opacity:.5}
+.tvb .brk{top:0;bottom:0;right:auto;border:0}
+.tvb .now{top:0;bottom:0;right:auto;border-top:0;border-left:2px solid #e74c3c}.tvb .now:before{display:none}
+.tvb .no{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mut)}
+.tvb .blk{padding:6px 8px;line-height:1.25;display:flex;flex-direction:column;gap:2px;border-left-width:5px}
+.tvb .blk .bp{font-size:15px}
+.tvb .blk .sv{font-weight:600;font-size:13px;overflow:hidden;overflow-wrap:anywhere;min-height:0}
+.tvb .blk.done{opacity:.7}
+.laast~.box :disabled{opacity:.75;cursor:default;background:var(--soft)}
+.tvr.lb .tvn b{font-size:16px}.tvr.lb{background:var(--soft)}
+.tvold{margin-top:18px}.tvold h3{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px}
+.laast{border:2px solid var(--or)}
 /* Mekanikernes egen side */
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:18px}
 .mcard{all:unset;cursor:pointer;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:6px}
@@ -595,7 +619,33 @@ document.addEventListener('mousemove', e => {
   const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = e.clientY + 18 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 18;
   tip.style.left = x + 'px'; tip.style.top = y + 'px';
 });
+// Tavle: én række pr. mekaniker (+ ikke fordelte + lånebil). På telefon bruges listen nedenfor.
+function vBoard(){
+  const k = iso(new Date()), all = jobsOn(k).filter(j => j.status !== 'ny'), [from, to] = range([k]), n = toH(new Date()), cl = closedOf(k), o = openOf(k);
+  const pc = h => (h - from) / (to - from) * 100, hrs = []; for (let x = Math.ceil(from * 2) / 2; x < to; x += .5) hrs.push(x);
+  const bg = hrs.map(x => `<div class="vl${x % 1 ? ' half' : ''}" style="left:${pc(x)}%"></div>`).join('')
+    + (cl || !o ? '' : brH().filter(([a, b]) => b > from && a < to).map(([a, b]) => `<div class="brk" style="left:${pc(a)}%;width:${pc(b) - pc(a)}%"></div>`).join(''))
+    + (n > from && n < to ? `<div class="now" style="left:${pc(n)}%"></div>` : '');
+  const row = (list, name, H, lb) => {
+    const L = lanes(list), max = Math.max(1, ...list.map(j => L[j.id][1]));
+    return `<div class="tvr${lb ? ' lb' : ''}">${name}<div class="tvb" style="height:${max * H + 8}px">${bg}${list.length ? '' : `<span class="no">${lb ? 'Ikke udlånt i dag' : 'Ingen opgaver i dag'}</span>`}${list.map(j => {
+      const d = new Date(j.starts_at), en = endOf(j), s = stOf(j.status), v = j.vehicles || {}, [ln, nl] = L[j.id], run = (j.job_time || []).some(l => !l.ended_at), h = 100 / nl;
+      const a = Math.max(0, pc(toH(d))), w = Math.min(100, pc(toH(d) + (en - d) / 36e5)) - a, wn = j.worker_id ? wName(j.worker_id) : '';
+      return `<button class="blk${j.status === 'afsluttet' ? ' done' : ''}" data-j="${j.id}" style="--c:${s[2]};left:calc(${a}% + 2px);width:calc(${w}% - 4px);top:calc(${ln * h}% + 4px);height:calc(${h}% - 8px)" aria-label="${esc(`${hm(d)} ${v.plate || ''} ${s[1]} ${wn}`)}">
+        <span class="bx bp">${run && !lb ? '<span class="run">⏱</span> ' : ''}${esc(v.plate || '—')}</span>${lb ? `<span class="bx bt">${esc(j.customers?.name || '')}</span>` : `<span class="bx bt">${hm(d)}–${hm(en)} · ${esc(s[1])}</span><span class="bx">${esc(v.make_model || '')}</span><span class="sv">${esc(svcs(j).join(', '))}${j.new_tires ? ' · nye dæk' : ''}${j.loan_car ? ' · lånebil' : ''}</span>`}</button>`; }).join('')}</div></div>`; };
+  const ws = W.filter(w => w.active || all.some(j => j.worker_id === w.id)), H = 100;
+  const name = w => { const s = onShift(w.id), r = runningOf(w.id);
+    return `<button class="tvn" data-mw="${w.id}" aria-label="Åbn ${esc(w.name)}s side"><b>${esc(w.name)}</b>${r ? `<small class="run">⏱ ${esc(JOBS.get(r.job_id)?.vehicles?.plate || 'kører')} · ${dur(ms(r.started_at))}</small>` : `<small class="${s ? 'on' : ''}">${s ? '● Mødt ind ' + hm(s.started_at) : '○ Ikke mødt ind'}</small>`}</button>`; };
+  const none = all.filter(j => !ws.some(w => w.id === j.worker_id)), old = [...JOBS.values()].filter(j => jobDay(j) < k && MECH_ST.includes(j.status) && !['afsluttet','annulleret'].includes(j.status)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  return `<h2 style="font-size:22px;margin:4px 0 4px">Dagens opgaver</h2><p class="who" style="margin:0 0 12px">${dayLabel(new Date())} · ${all.length} bil${all.length === 1 ? '' : 'er'}${cl ? ` · <b>${esc(cl.label)}</b>` : ''} · tryk på en opgave for at se den og starte tid</p>
+    <div class="tv"><div class="tvh"><span>Mekaniker</span><div>${hrs.filter(x => x % 1 === 0).map(x => `<i style="left:${pc(x)}%">${String(x).padStart(2, '0')}</i>`).join('')}</div></div>
+    ${ws.map(w => row(all.filter(j => j.worker_id === w.id), name(w), H)).join('')}
+    ${none.length ? row(none, '<div class="tvn"><b>Ikke fordelt</b><small>Spørg Dannie</small></div>', H) : ''}
+    ${row(all.filter(j => j.loan_car), '<div class="tvn"><b>Lånebil</b></div>', 54, true)}</div>
+    ${old.length ? `<div class="tvold"><h3>Stadig på værkstedet fra tidligere dage</h3><div class="list">${old.map(card).join('')}</div></div>` : ''}`;
+}
 function vToday(){
+  if (innerWidth >= 760) return vBoard();
   const k = iso(new Date());
   const mine = j => jobDay(j) === k || MECH_ST.includes(j.status);
   const list = [...JOBS.values()].filter(j => mine(j) && !['ny','annulleret','afsluttet'].includes(j.status)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -742,6 +792,12 @@ function sheet(j){
    <p class="who" style="margin:0;text-align:center">Kopierer kunde, bil, opgave, noter, timer og dele som tekst til arbejdskortet i AD Manager.</p>
    ${j.status !== 'ny' ? '<button class="btn ghost" id="cancel">Annullér opgaven</button>' : ''}` : ''}
   </div>`;
+  // Afsluttet opgave: mekanikerne kan læse kortet, men ikke rette i det (databasen afviser det også)
+  if (!boss() && j.status === 'afsluttet'){
+    $('panel').querySelectorAll('input,textarea,select,button:not(#cl)').forEach(x => x.disabled = true);
+    $('panel').querySelectorAll('[data-dp],.addp').forEach(x => x.remove());
+    $('panel').querySelector('.pbody').insertAdjacentHTML('afterbegin', '<div class="box laast"><b>🔒 Opgaven er afsluttet</b><br>Arbejdskortet kan ikke ændres. Spørg Dannie, hvis noget skal rettes.</div>');
+  }
   $('sheet').hidden = false;
   if (boss() && !(j.customer_id in OTHERCARS)){ OTHERCARS[j.customer_id] = []; get(`/vehicles?select=id,plate,make_model&customer_id=eq.${j.customer_id}&order=id`).then(r => { OTHERCARS[j.customer_id] = r; if (open === j.id) sheet(JOBS.get(j.id) || j); }).catch(() => {}); }
   if (boss() && !(j.customer_id in EMAIL)) rpc('customer_email', {p_customer: j.customer_id}).then(m => { EMAIL[j.customer_id] = m || null; if (open === j.id) sheet(JOBS.get(j.id) || j); }).catch(() => {});
@@ -877,7 +933,7 @@ document.addEventListener('click', async e => {
     if (q('[data-in]')){ pinOpen({mode:'in', worker:+q('[data-in]').dataset.in}); return; }
     if (q('[data-out]')){ pinOpen({mode:'out', worker:+q('[data-out]').dataset.out}); return; }
     if (t.id === 'tstart'){ const j = cur(); if (!j.worker_id){ toast('Opgaven er ikke fordelt endnu'); return; } pinOpen({mode:'job_start', job:open, worker:j.worker_id}); return; }
-    if (q('[data-mw]')){ MW = +q('[data-mw]').dataset.mw; MD = iso(new Date()); render(); window.scrollTo?.(0, 0); return; }
+    if (q('[data-mw]')){ V = 'mek'; MW = +q('[data-mw]').dataset.mw; MD = iso(new Date()); render(); window.scrollTo?.(0, 0); return; }
     if (t.id === 'mback'){ MW = 0; render(); return; }
     if (t.id === 'mprev' || t.id === 'mnext' || t.id === 'mtoday'){
       let d = t.id === 'mtoday' ? new Date() : new Date(MD + 'T12:00');
@@ -1113,7 +1169,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '45', APP_D = '2026-12-29 13:06';
+const APP_V = '46', APP_D = '2026-12-29 13:21';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
