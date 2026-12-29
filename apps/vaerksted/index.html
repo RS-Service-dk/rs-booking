@@ -25,7 +25,7 @@ header{background:#000;color:#fff;position:sticky;top:0;z-index:5}
 .bar{display:flex;align-items:center;gap:12px;padding:12px max(4vw,14px)}
 .logo{display:flex;align-items:center;gap:10px;color:var(--or);font:600 22px Outfit,sans-serif;white-space:nowrap;text-decoration:none}
 .logo svg{height:32px;width:auto;aspect-ratio:1426/268;flex:none}
-.logo small{color:#fff;font:400 18px Outfit,sans-serif;padding-left:10px;border-left:1px solid rgba(255,255,255,.3)}
+.logo small{color:var(--or);font:700 21px/32px Play,Outfit,sans-serif;padding-left:12px;border-left:2px solid var(--or)}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,14px)}
 .tab{all:unset;cursor:pointer;padding:10px 14px;font:700 13px Inter,sans-serif;color:#bbb;border-bottom:3px solid transparent;white-space:nowrap}
 .tab[aria-selected=true]{color:var(--or);border-color:var(--or)}
@@ -1250,7 +1250,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '48', APP_D = '2026-12-29 13:40';
+const APP_V = '49', APP_D = '2026-12-29 13:42';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
