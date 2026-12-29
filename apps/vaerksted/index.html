@@ -169,13 +169,41 @@ button.tvn{cursor:pointer}button.tvn:hover{background:var(--soft)}button.tvn:foc
 .tvb .now{top:0;bottom:0;right:auto;border-top:0;border-left:2px solid #e74c3c}.tvb .now:before{display:none}
 .tvb .no{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mut)}
 .tvb .blk{padding:6px 8px;line-height:1.25;display:flex;flex-direction:column;gap:2px;border-left-width:5px}
-.tvb .blk .bp{font-size:15px}
+.tvb .blk .bp{font-size:15px}.tvb .blk>.bx{flex:none}
+@media(min-width:760px){main.bred{max-width:1560px}}
 .tvb .blk .sv{font-weight:600;font-size:13px;overflow:hidden;overflow-wrap:anywhere;min-height:0}
 .tvb .blk.done{opacity:.7}
 .laast~.box :disabled{opacity:.75;cursor:default;background:var(--soft)}
+/* Dannies kalender i samme stil */
+.tvb.pick{cursor:copy}.tvb .pickhint{top:4px;bottom:4px;left:auto;right:auto}
+.tvb .blk.ny{border:2px dashed var(--c);border-left-width:5px}
+.tvb .luk{position:absolute;inset:0;display:grid;place-items:center;font:600 13px Inter,sans-serif;color:var(--mut);background:repeating-linear-gradient(45deg,transparent 0 8px,var(--soft) 8px 16px)}
+.tvu{display:grid;grid-template-columns:150px repeat(5,minmax(0,1fr));border-top:2px solid var(--line)}
+.tvu:first-child{border-top:0}
+.tvu>.dc{border-left:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:4px;min-height:84px;min-width:0;position:relative}
+.tvu>.dc.nu{background:color-mix(in srgb,var(--or) 9%,var(--card))}
+.tvu>.dc.pick{cursor:copy}.tvu>.dc.pick:hover{box-shadow:inset 0 0 0 2px var(--or)}
+.tvu>.dc.luk{align-items:center;justify-content:center;font:600 12px Inter,sans-serif;color:var(--mut);background:repeating-linear-gradient(45deg,transparent 0 8px,var(--soft) 8px 16px)}
+.tvu .blk{position:static;width:100%;padding:5px 7px;border-left-width:5px;flex:none}
+.tvu.uh{background:#000;color:#fff}.tvu.uh>span{padding:12px 14px;font:700 14px Inter,sans-serif;align-self:center}
+.tvu.uh .dayh{border-radius:0;border:0;border-left:1px solid #444;background:#000;color:#fff}.tvu.uh .dayh small{color:#bbb}.tvu.uh .dayh.today b,.tvu.uh .dayh.today small{color:var(--or)}
+.tvu.lb{background:var(--soft)}.tvu.lb>.dc{min-height:46px}.tvu.lb .tvn b{font-size:16px}
 .tvr.lb .tvn b{font-size:16px}.tvr.lb{background:var(--soft)}
 .tvold{margin-top:18px}.tvold h3{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px}
 .laast{border:2px solid var(--or)}
+/* Arbejdskortet: lodret på telefon, vandret i tre kolonner på store skærme */
+.kt,.k3,.kk{display:contents}
+@media(min-width:900px){
+ .sheet.kort{justify-content:center;align-items:center;padding:20px}
+ .sheet.kort .panel{width:min(1400px,100%);height:auto;max-height:100%;border-radius:18px}
+ .kt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+ .k3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.15fr);gap:12px;align-items:start}
+ .kk{display:grid;gap:12px;align-content:start;min-width:0}
+ .sheet.kort #notes{min-height:170px}
+ .k3 .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kk .parts .btn{border-radius:100px;padding:8px 16px;text-align:center;font:700 13px Inter,sans-serif}
+ .sk .sheet.kort{padding:16px}.sk .sheet.kort .panel{width:min(1880px,100%)}
+}
 /* Mekanikernes egen side */
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:18px}
 .mcard{all:unset;cursor:pointer;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:6px}
@@ -390,7 +418,7 @@ function card(j){
   <div class="chips">${svcs(j).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil</span>' : ''}</div></div></button>`;
 }
 // ---------- Kalender (tidsplan) ----------
-let CV = window.matchMedia?.('(min-width:760px)').matches ? 'uge' : 'dag';
+let CV = 'dag'; try { if (localStorage.getItem('rs-visning') === 'uge') CV = 'uge'; } catch(e) {}
 const toH = d => d.getHours() + d.getMinutes() / 60;
 const isoWeek = d0 => { const d = addD(d0, 3); const y = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - y)/864e5 - 3 + ((y.getDay()+6)%7))/7); };
 const openOf = k => { const d = new Date(k + 'T12:00'), h = SET.open_hours?.[String(((d.getDay()+6)%7)+1)]; return h ? h.map(t => { const [a, b] = t.split(':'); return +a + (+b)/60; }) : null; };
@@ -463,7 +491,7 @@ function vCal(){
   const ds = [0,1,2,3,4].map(i => iso(addD(wk, i)));
   const keys = CV === 'uge' ? ds : [sel], [from, to] = range(keys);
   const cols = CV === 'uge' ? ds.map(k => ({k, jobs:jobsOn(k)})) : dayCols(sel).map(c => ({...c, k:sel}));
-  const narrow = (window.innerWidth || 1000) < 700;
+  const narrow = (window.innerWidth || 1000) < 700, bred = innerWidth >= 760;
   const px = CV === 'uge' ? 56 : 76, compact = CV === 'uge' || (narrow && cols.length > 2);
   const hours = []; for (let x = Math.ceil(from); x < to; x++) hours.push(x);
   const all = keys.flatMap(jobsOn);
@@ -477,12 +505,12 @@ function vCal(){
      ${isNow ? '' : '<button class="today-btn" id="tday">I dag</button>'}<button class="nav" id="nw" aria-label="Næste">›</button>
      <div class="seg" role="group" aria-label="Visning"><button data-cv="dag" aria-pressed="${CV === 'dag'}">Dag</button><button data-cv="uge" aria-pressed="${CV === 'uge'}">Uge</button></div></div>
    <div class="sum"><span><b>${all.length}</b> bil${all.length === 1 ? '' : 'er'}</span><span><b>${dur(all.reduce((a, j) => a + j.minutes, 0) * 6e4)}</b> t booket</span>${nNy ? `<span><b>${nNy}</b> ny${nNy > 1 ? 'e' : ''} booking${nNy > 1 ? 'er' : ''}</span>` : ''}${nNone ? `<span><b>${nNone}</b> ikke fordelt</span>` : ''}${nRun ? `<span><b>${nRun}</b> i gang nu</span>` : ''}</div>
-   <div class="cv" style="--n:5;margin-bottom:8px"><span></span>${ds.map(head).join('')}</div>
+   ${bred ? (CV === 'uge' ? boardWeek(ds, head) : `<div class="cv" style="--n:5;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:10px">${ds.map(head).join('')}</div>${closedOf(sel) ? `<p class="who" style="margin:0 0 8px"><b>${esc(closedOf(sel).label)}</b></p>` : ''}${board(sel, true)}`) : `<div class="cv" style="--n:5;margin-bottom:8px"><span></span>${ds.map(head).join('')}</div>
    ${CV === 'dag' ? `<div class="cv" style="--n:${cols.length};margin-bottom:6px"><span></span>${cols.map(c => `<div class="wh${c.id ? '' : ' none'}" title="${esc(c.name)}">${esc(c.name)}<small>${c.jobs.length} opg.</small></div>`).join('')}</div>` : ''}
    <div class="cv${compact ? ' week' : ''}" style="--n:${cols.length}">
      <div class="hcol" style="height:${(to - from) * px}px">${hours.map(x => `<span style="top:${(x - from) * px}px">${String(x).padStart(2, '0')}</span>`).join('')}</div>
      ${cols.map(c => column(c.k, c.jobs, from, to, px, compact, CV === 'uge', c.id)).join('')}
-   </div>
+   </div>`}
    <div class="legend">${ST.filter(x => x[0] !== 'annulleret' && (boss() || x[0] !== 'ny')).map(x => `<span><i style="--c:${x[2]}"></i>${x[1]}</span>`).join('')}</div>`;
 }
 // ---------- Dagens opgaver (mekanikere) ----------
@@ -552,7 +580,7 @@ async function sheetCustomer(id){
   const r = await get(`/customers?select=id,name,company,phone,created_at,vehicles(id,plate,make_model,year,jobs(id,starts_at,status,services,service_notes,km,worker_id,is_test))&id=eq.${id}`);
   const c = r[0]; if (!c) { toast('Kunden findes ikke'); return; }
   let mail = EMAIL[id]; if (mail === undefined){ try { mail = EMAIL[id] = (await rpc('customer_email', {p_customer:id})) || null; } catch(e) { mail = null; } }
-  CUST = {...c, email:mail}; open = null; $('sheet').classList.remove('wide');
+  CUST = {...c, email:mail}; open = null; $('sheet').className = 'sheet';
   const fd = t => { const d = new Date(t); return `${d.getDate()}. ${MON[d.getMonth()]} ${d.getFullYear()}`; };
   $('panel').innerHTML = `<div class="phead"><h2>${esc(c.company || c.name)}</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
   <div class="pbody">
@@ -620,29 +648,48 @@ document.addEventListener('mousemove', e => {
   tip.style.left = x + 'px'; tip.style.top = y + 'px';
 });
 // Tavle: én række pr. mekaniker (+ ikke fordelte + lånebil). På telefon bruges listen nedenfor.
-function vBoard(){
-  const k = iso(new Date()), all = jobsOn(k).filter(j => j.status !== 'ny'), [from, to] = range([k]), n = toH(new Date()), cl = closedOf(k), o = openOf(k);
+// cal = Dannies kalender: også nye bookinger, andre dage og klik på et tomt felt for at oprette
+function board(k, cal){
+  const idag = k === iso(new Date()), all = jobsOn(k).filter(j => cal || j.status !== 'ny'), [from, to] = range([k]), n = toH(new Date()), cl = closedOf(k), o = openOf(k);
   const pc = h => (h - from) / (to - from) * 100, hrs = []; for (let x = Math.ceil(from * 2) / 2; x < to; x += .5) hrs.push(x);
   const bg = hrs.map(x => `<div class="vl${x % 1 ? ' half' : ''}" style="left:${pc(x)}%"></div>`).join('')
     + (cl || !o ? '' : brH().filter(([a, b]) => b > from && a < to).map(([a, b]) => `<div class="brk" style="left:${pc(a)}%;width:${pc(b) - pc(a)}%"></div>`).join(''))
-    + (n > from && n < to ? `<div class="now" style="left:${pc(n)}%"></div>` : '');
-  const row = (list, name, H, lb) => {
+    + (idag && n > from && n < to ? `<div class="now" style="left:${pc(n)}%"></div>` : '');
+  const kan = cal && o && !cl, row = (list, name, H, lb, wid) => {
     const L = lanes(list), max = Math.max(1, ...list.map(j => L[j.id][1]));
-    return `<div class="tvr${lb ? ' lb' : ''}">${name}<div class="tvb" style="height:${max * H + 8}px">${bg}${list.length ? '' : `<span class="no">${lb ? 'Ikke udlånt i dag' : 'Ingen opgaver i dag'}</span>`}${list.map(j => {
+    return `<div class="tvr${lb ? ' lb' : ''}">${name}<div class="tvb${kan && !lb ? ' pick' : ''}" data-day="${k}" data-from="${from}" data-to="${to}" data-w="${wid || ''}" style="height:${max * H + 8}px">${bg}${cl || !o ? '<div class="luk"></div>' : ''}${list.length ? '' : `<span class="no">${lb ? 'Ikke udlånt' : 'Ingen opgaver'}${idag ? ' i dag' : ''}</span>`}${list.map(j => {
       const d = new Date(j.starts_at), en = endOf(j), s = stOf(j.status), v = j.vehicles || {}, [ln, nl] = L[j.id], run = (j.job_time || []).some(l => !l.ended_at), h = 100 / nl;
       const a = Math.max(0, pc(toH(d))), w = Math.min(100, pc(toH(d) + (en - d) / 36e5)) - a, wn = j.worker_id ? wName(j.worker_id) : '';
-      return `<button class="blk${j.status === 'afsluttet' ? ' done' : ''}" data-j="${j.id}" style="--c:${s[2]};left:calc(${a}% + 2px);width:calc(${w}% - 4px);top:calc(${ln * h}% + 4px);height:calc(${h}% - 8px)" aria-label="${esc(`${hm(d)} ${v.plate || ''} ${s[1]} ${wn}`)}">
-        <span class="bx bp">${run && !lb ? '<span class="run">⏱</span> ' : ''}${esc(v.plate || '—')}</span>${lb ? `<span class="bx bt">${esc(j.customers?.name || '')}</span>` : `<span class="bx bt">${hm(d)}–${hm(en)} · ${esc(s[1])}</span><span class="bx">${esc(v.make_model || '')}</span><span class="sv">${esc(svcs(j).join(', '))}${j.new_tires ? ' · nye dæk' : ''}${j.loan_car ? ' · lånebil' : ''}</span>`}</button>`; }).join('')}</div></div>`; };
+      return `<button class="blk${j.status === 'afsluttet' ? ' done' : ''}${j.status === 'ny' ? ' ny' : ''}" data-j="${j.id}" style="--c:${s[2]};left:calc(${a}% + 2px);width:calc(${w}% - 4px);top:calc(${ln * h}% + 4px);height:calc(${h}% - 8px)" aria-label="${esc(`${hm(d)} ${v.plate || ''} ${s[1]} ${wn}`)}">
+        <span class="bx bp">${run && !lb ? '<span class="run">⏱</span> ' : ''}${esc(v.plate || '—')}${cal && j.is_test && !lb ? ' <span class="test">TEST</span>' : ''}</span>${lb ? `<span class="bx bt">${esc(j.customers?.name || '')}</span>` : `<span class="bx bt">${hm(d)}–${hm(en)} · ${esc(s[1])}</span><span class="bx">${esc(v.make_model || '')}${cal ? `${v.make_model ? ' · ' : ''}${esc(j.customers?.name || '')}` : ''}</span><span class="sv">${esc(svcs(j).join(', '))}${j.new_tires ? ' · nye dæk' : ''}${j.loan_car ? ' · lånebil' : ''}</span>`}</button>`; }).join('')}</div></div>`; };
   const ws = W.filter(w => w.active || all.some(j => j.worker_id === w.id)), H = 100;
   const name = w => { const s = onShift(w.id), r = runningOf(w.id);
+    if (!idag){ const m = all.filter(j => j.worker_id === w.id).length; return `<div class="tvn"><b>${esc(w.name)}</b><small>${m} opgave${m === 1 ? '' : 'r'}</small></div>`; }
     return `<button class="tvn" data-mw="${w.id}" aria-label="Åbn ${esc(w.name)}s side"><b>${esc(w.name)}</b>${r ? `<small class="run">⏱ ${esc(JOBS.get(r.job_id)?.vehicles?.plate || 'kører')} · ${dur(ms(r.started_at))}</small>` : `<small class="${s ? 'on' : ''}">${s ? '● Mødt ind ' + hm(s.started_at) : '○ Ikke mødt ind'}</small>`}</button>`; };
-  const none = all.filter(j => !ws.some(w => w.id === j.worker_id)), old = [...JOBS.values()].filter(j => jobDay(j) < k && MECH_ST.includes(j.status) && !['afsluttet','annulleret'].includes(j.status)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-  return `<h2 style="font-size:22px;margin:4px 0 4px">Dagens opgaver</h2><p class="who" style="margin:0 0 12px">${dayLabel(new Date())} · ${all.length} bil${all.length === 1 ? '' : 'er'}${cl ? ` · <b>${esc(cl.label)}</b>` : ''} · tryk på en opgave for at se den og starte tid</p>
-    <div class="tv"><div class="tvh"><span>Mekaniker</span><div>${hrs.filter(x => x % 1 === 0).map(x => `<i style="left:${pc(x)}%">${String(x).padStart(2, '0')}</i>`).join('')}</div></div>
-    ${ws.map(w => row(all.filter(j => j.worker_id === w.id), name(w), H)).join('')}
-    ${none.length ? row(none, '<div class="tvn"><b>Ikke fordelt</b><small>Spørg Dannie</small></div>', H) : ''}
-    ${row(all.filter(j => j.loan_car), '<div class="tvn"><b>Lånebil</b></div>', 54, true)}</div>
+  const none = all.filter(j => !ws.some(w => w.id === j.worker_id));
+  return `<div class="tv"><div class="tvh"><span>Mekaniker</span><div>${hrs.filter(x => x % 1 === 0).map(x => `<i style="left:${pc(x)}%">${String(x).padStart(2, '0')}</i>`).join('')}</div></div>
+    ${ws.map(w => row(all.filter(j => j.worker_id === w.id), name(w), H, false, w.id)).join('')}
+    ${none.length ? row(none, `<div class="tvn"><b>Ikke fordelt</b><small>${cal ? `${none.length} opgave${none.length === 1 ? '' : 'r'}` : 'Spørg Dannie'}</small></div>`, H) : ''}
+    ${row(all.filter(j => j.loan_car), '<div class="tvn"><b>Lånebil</b></div>', 54, true)}</div>`;
+}
+function vBoard(){
+  const k = iso(new Date()), n = jobsOn(k).filter(j => j.status !== 'ny').length, cl = closedOf(k);
+  const old = [...JOBS.values()].filter(j => jobDay(j) < k && MECH_ST.includes(j.status)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  return `<h2 style="font-size:22px;margin:4px 0 4px">Dagens opgaver</h2><p class="who" style="margin:0 0 12px">${dayLabel(new Date())} · ${n} bil${n === 1 ? '' : 'er'}${cl ? ` · <b>${esc(cl.label)}</b>` : ''} · tryk på en opgave for at se den og starte tid</p>
+    ${board(k)}
     ${old.length ? `<div class="tvold"><h3>Stadig på værkstedet fra tidligere dage</h3><div class="list">${old.map(card).join('')}</div></div>` : ''}`;
+}
+// Ugen i samme stil: én række pr. mekaniker, én kolonne pr. dag
+function boardWeek(ds, head){
+  const all = ds.flatMap(jobsOn), ws = W.filter(w => w.active || all.some(j => j.worker_id === w.id)), none = all.filter(j => !ws.some(w => w.id === j.worker_id)), nu = iso(new Date());
+  const kort = (j, lb) => { const d = new Date(j.starts_at), s = stOf(j.status), v = j.vehicles || {}, run = (j.job_time || []).some(l => !l.ended_at);
+    return `<button class="blk${j.status === 'ny' ? ' ny' : ''}${j.status === 'afsluttet' ? ' done' : ''}" data-j="${j.id}" style="--c:${s[2]}" aria-label="${esc(`${hm(d)} ${v.plate || ''} ${s[1]}`)}"><span class="bx"><span class="bt">${hm(d)}${lb ? '' : '–' + hm(endOf(j))}</span> <span class="bp">${run && !lb ? '<span class="run">⏱</span> ' : ''}${esc(v.plate || '—')}</span></span>${lb ? '' : `<span class="bx">${esc(svcs(j).join(', '))}${j.loan_car ? ' · lånebil' : ''}</span>`}</button>`; };
+  const row = (navn, under, list, wid, lb) => `<div class="tvu${lb ? ' lb' : ''}"><div class="tvn"><b>${esc(navn)}</b>${under ? `<small>${under}</small>` : ''}</div>${ds.map(k => { const cl = closedOf(k), o = openOf(k), js = list.filter(j => jobDay(j) === k), luk = cl || !o;
+      return `<div class="dc${k === nu ? ' nu' : ''}${luk ? ' luk' : lb ? '' : ' pick'}" data-day="${k}" data-w="${wid || ''}">${luk && !js.length && !lb ? esc(cl ? cl.label : 'Lukket') : ''}${js.map(j => kort(j, lb)).join('')}</div>`; }).join('')}</div>`;
+  const ant = l => `${l.length} opg. · ${dur(l.reduce((a, j) => a + j.minutes, 0) * 6e4)} t`;
+  return `<div class="tv"><div class="tvu uh"><span>Mekaniker</span>${ds.map(head).join('')}</div>
+    ${ws.map(w => { const l = all.filter(j => j.worker_id === w.id); return row(w.name, ant(l), l, w.id); }).join('')}
+    ${none.length ? row('Ikke fordelt', ant(none), none, 0) : ''}${row('Lånebil', '', all.filter(j => j.loan_car), 0, true)}</div>`;
 }
 function vToday(){
   if (innerWidth >= 760) return vBoard();
@@ -741,6 +788,7 @@ function render(){
   if (!boss() && ['cal','new','admin','kunder'].includes(V)) V = 'today';
   if (boss() && V === 'today') V = 'cal';
   document.querySelectorAll('.tab[data-v]').forEach(t => t.setAttribute('aria-selected', t.dataset.v === V));
+  $('main').classList.toggle('bred', ['cal','today'].includes(V));
   $('main').innerHTML = V === 'kunder' ? vKunder() : V === 'mek' ? vMek() : V === 'today' ? vToday() : V === 'cal' ? vCal() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
   if (V === 'admin'){ loadClosed(); loadLimits(); loadBackup(); }
   if (V === 'kunder') searchCustomers();
@@ -757,7 +805,7 @@ async function loadClosed(){
 
 // ---------- Arbejdskort ----------
 function sheet(j){
-  $('sheet').classList.remove('wide');
+  $('sheet').className = 'sheet kort';
   open = j.id; const s = stOf(j.status), v = j.vehicles || {}, c = j.customers || {}, d = new Date(j.starts_at);
   const parts = j.job_parts || [], tot = parts.reduce((a, p) => a + p.qty * p.unit_price, 0), log = j.job_time || [];
   const sts = boss() ? ST.filter(x => x[0] !== 'annulleret') : ST.filter(x => MECH_ST.includes(x[0]) || x[0] === j.status);
@@ -766,12 +814,14 @@ function sheet(j){
   const mail = EMAIL[j.customer_id];
   $('panel').innerHTML = `<div class="phead"><h2>Arbejdskort #${j.id}${j.is_test ? ' <span class="test">TEST</span>' : ''}</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
   <div class="pbody">
-   <div class="box"><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span></div>
+   <div class="kt"><div class="box"><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span></div>
      <div class="who" style="margin-top:6px">${dayLabel(d)} kl. ${hm(d)} · ca. ${Math.round(j.minutes/6)/10} t</div></div>
-   ${j.status === 'ny' && boss() ? `<div class="box" style="border:2px solid var(--or)"><h3>Ny booking fra appen</h3><p style="margin:0 0 10px">Tjek at tiden passer, vælg hvem der skal lave den, og bekræft. Mekanikerne kan først se bilen, når den er bekræftet.</p><label for="cw">Mekaniker</label>${wSel('cw')}<div style="height:10px"></div>
-     <div class="row"><button class="btn" id="confirm">Bekræft booking</button><button class="btn ghost" id="cancel">Afvis</button></div></div>` : ''}
    <div class="box"><h3>Status</h3><div class="sts">${sts.map(x => `<button class="st" data-s="${x[0]}" style="--c:${x[2]}" aria-pressed="${x[0] === j.status}" ${!boss() && !MECH_ST.includes(x[0]) ? 'disabled' : ''}>${x[1]}</button>`).join('')}</div>
      ${boss() && mail && ['bekraeftet','klar'].includes(j.status) ? `<p style="margin:10px 0 0"><a href="${mailto(j, mail)}">✉ Skriv mail til kunden</a> <span class="who">(${j.status === 'klar' ? 'bilen er klar' : 'tiden er bekræftet'})</span></p>` : ''}</div>
+   </div>
+   ${j.status === 'ny' && boss() ? `<div class="box" style="border:2px solid var(--or)"><h3>Ny booking fra appen</h3><p style="margin:0 0 10px">Tjek at tiden passer, vælg hvem der skal lave den, og bekræft. Mekanikerne kan først se bilen, når den er bekræftet.</p><label for="cw">Mekaniker</label>${wSel('cw')}<div style="height:10px"></div>
+     <div class="row"><button class="btn" id="confirm">Bekræft booking</button><button class="btn ghost" id="cancel">Afvis</button></div></div>` : ''}
+   <div class="k3"><div class="kk">
    ${j.status !== 'ny' ? `<div class="box"><h3>Mekaniker</h3>${boss() && ['cal','new'].includes(V) ? wSel('aw') : `<p style="margin:0;font-weight:700">${j.worker_id ? esc(wName(j.worker_id)) : 'Ikke fordelt endnu – spørg Dannie'}</p>`}</div>` : ''}
    <div class="box"><h3>Kunde</h3><dl>${c.company ? `<dt>Firma</dt><dd><b>${esc(c.company)}</b></dd>` : ''}<dt>Navn</dt><dd>${esc(c.name)}</dd><dt>Telefon</dt><dd><a href="tel:${esc(String(c.phone || '').replace(/\s/g,''))}">${esc(c.phone)}</a></dd>
      ${boss() ? `<dt>E-mail</dt><dd>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : mail === null ? '—' : 'Henter…'}</dd>` : ''}<dt>Booket via</dt><dd>${j.source === 'app' ? 'Booking-appen' : 'Telefon / manuelt'}</dd></dl>
@@ -781,10 +831,12 @@ function sheet(j){
    <div class="box"><h3>Bil</h3><dl><dt>Nummerplade</dt><dd>${esc(v.plate || '—')}</dd></dl>
      <label for="mm">Mærke og model</label><input id="mm" value="${esc(v.make_model || '')}" placeholder="fx VW Golf 1.4 TSI">
      <div class="grid2"><div><label for="yr">Årgang</label><input id="yr" inputmode="numeric" value="${esc(v.year || '')}"></div><div><label for="km">Km-stand</label><input id="km" inputmode="numeric" value="${esc(j.km ?? '')}"></div></div></div>
+   </div><div class="kk">
    <div class="box"><h3>Opgave <span class="saved" id="snsaved"></span></h3><div class="chips" style="margin:0 0 8px">${(boss() ? j.services || [] : svcs(j)).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil ønsket</span>' : ''}</div>
      ${boss() ? (j.services || []).map((x, i) => `<label for="sn${i}">${esc(x)} – hvad skal laves?</label><textarea id="sn${i}" data-sn="${esc(x)}" rows="1" maxlength="500" placeholder="Valgfri tekst til mekanikeren">${esc(j.service_notes?.[x] || '')}</textarea>`).join('') : ''}
      ${j.customer_message ? `<p style="margin:${boss() ? '10px' : '0'} 0 0"><b>Kundens besked:</b> ${esc(j.customer_message)}</p>` : ''}
      <label for="notes">Mekanikerens noter <span class="saved" id="nsaved"></span></label><textarea id="notes" rows="4" placeholder="Hvad blev fundet og lavet?">${esc(j.mechanic_notes || '')}</textarea></div>
+   </div><div class="kk">
    <div class="box"><h3>Tidsstempling · i alt ${dur(jobMs(j))} t</h3>
      ${canStamp ? `<button class="btn" id="tstart" style="width:100%">▶ Start tid – ${esc(wName(j.worker_id))}</button>` : `<p class="who" style="margin:0">${j.status === 'ny' ? 'Bookingen skal bekræftes, før der kan stemples tid.' : ['annulleret','afsluttet'].includes(j.status) ? 'Opgaven er afsluttet.' : 'Opgaven skal fordeles til en mekaniker, før der kan stemples tid.'}</p>`}
      ${log.length ? `<table class="parts" style="margin-top:10px">${log.map(l => { const s0 = new Date(l.started_at); return `<tr><td>${boss() ? `<select data-tw="${l.id}" aria-label="Hvem arbejdede" style="padding:4px 6px;min-height:0;width:auto">${W.filter(w => w.active || w.id === l.worker_id).map(w => `<option value="${w.id}" ${w.id === l.worker_id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>` : esc(wName(l.worker_id))}</td><td>${s0.getDate()}/${s0.getMonth()+1} ${hm(s0)}–${l.ended_at ? hm(l.ended_at) : 'nu'}</td><td class="n">${dur(ms(l.started_at, l.ended_at))}</td><td>${l.ended_at ? '' : `<button class="btn dark" data-stop="${l.worker_id}" style="padding:6px 12px;min-height:34px;font-size:12px">Stop</button>`}</td></tr>`; }).join('')}</table>` : ''}</div>
@@ -794,6 +846,7 @@ function sheet(j){
    ${boss() ? `<div class="row"><button class="btn" id="cp">Kopiér til AD Manager</button></div>
    <p class="who" style="margin:0;text-align:center">Kopierer kunde, bil, opgave, noter, timer og dele som tekst til arbejdskortet i AD Manager.</p>
    ${j.status !== 'ny' ? '<button class="btn ghost" id="cancel">Annullér opgaven</button>' : ''}` : ''}
+   </div></div>
   </div>`;
   // Afsluttet opgave: mekanikerne kan læse kortet, men ikke rette i det (databasen afviser det også)
   if (!boss() && j.status === 'afsluttet'){
@@ -829,7 +882,7 @@ function sheetNew(o = {}){
    </div></div>
    <div class="nfoot"><p class="err" id="nerr"></p>
    <button class="btn" id="nsave" style="width:100%">Opret opgave</button></div></div></div>`;
-  $('sheet').classList.add('wide'); $('sheet').hidden = false;
+  $('sheet').className = 'sheet wide'; $('sheet').hidden = false;
 }
 function closeAll(){ $('sheet').hidden = true; $('pin').hidden = true; open = null; PD = null; }
 
@@ -904,7 +957,7 @@ document.addEventListener('click', async e => {
     if (t.id === 'who'){ if (SES) fetch(AUTH + '/logout', {method:'POST', headers:{apikey:CFG.key, Authorization:'Bearer ' + SES.at}}).catch(() => {}); loggedOut(); return; }
     if (q('[data-v2]')){ V = 'shop'; closeAll(); render(); return; }
     if (q('.tab[data-v]')){ V = q('.tab[data-v]').dataset.v; render(); return; }
-    if (q('[data-cv]')){ CV = q('[data-cv]').dataset.cv; render(); return; }
+    if (q('[data-cv]')){ CV = q('[data-cv]').dataset.cv; try { localStorage.setItem('rs-visning', CV); } catch(e) {} render(); return; }
     if (q('[data-dd]')){ sel = q('[data-dd]').dataset.dd; CV = 'dag'; render(); return; }
     if (t.id === 'tday'){ const n = new Date(); sel = iso(n.getDay() % 6 ? n : addD(monday(n), 7)); const w = monday(new Date(sel + 'T12:00')); const ch = +w !== +wk; wk = w; ch ? await refresh() : render(); return; }
     if (t.id === 'pw' || t.id === 'nw'){ const f = t.id === 'pw' ? -1 : 1;
@@ -927,6 +980,11 @@ document.addEventListener('click', async e => {
       await patch(`/customers?id=eq.${CUST.id}`, {name:g('cn'), company:g('cc') || null, phone:g('cp2'), email:g('cm').toLowerCase() || null});
       EMAIL[CUST.id] = g('cm').toLowerCase() || null; toast('Kunden er gemt'); await sheetCustomer(CUST.id); refresh(); return; }
     // Tryk på et tomt felt i kalenderen -> ny opgave med dato, tid og mekaniker udfyldt
+    // Tavlen: tomt felt = ny opgave til den mekaniker på det tidspunkt
+    if (q('.tvb.pick') && !q('.blk')){ const c = q('.tvb.pick'), h = Math.min(+c.dataset.to - .25, pickT(c, e.clientX)); sel = c.dataset.day; sheetNew({date:c.dataset.day, time:hhmm(h), worker:+c.dataset.w || null}); return; }
+    // Ugen: første ledige tid efter mekanikerens sidste opgave den dag
+    if (q('.dc.pick') && !q('.blk')){ const c = q('.dc.pick'), k = c.dataset.day, w = +c.dataset.w || null, o = openOf(k), l = jobsOn(k).filter(j => w && j.worker_id === w);
+      const h = Math.min(o[1] - .5, Math.max(o[0], ...l.map(j => Math.ceil(toH(endOf(j)) * 4) / 4))); sheetNew({date:k, time:hhmm(h), worker:w}); return; }
     if (t.classList?.contains('pick') || (q('.col.pick') && !q('.blk') && (t.classList?.contains('hl') || t.classList?.contains('brk')))){
       const c = q('.col.pick'), r = c.getBoundingClientRect(), from = +c.dataset.from, px = +c.dataset.px;
       let h = from + (e.clientY - r.top) / px; h = Math.round(h * 4) / 4;
@@ -1040,9 +1098,18 @@ document.addEventListener('input', e => {
     if (id === 'mm') v.make_model = val; else { const y = parseInt(val, 10); v.year = y > 1900 && y < 2100 ? y : null; }
     saveLater('veh', () => patch(`/vehicles?id=eq.${v.id}`, {make_model:v.make_model || null, year:v.year}).catch(err => toast(err.message))); }
 });
+const hhmm = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+const pickT = (c, x) => { const r = c.getBoundingClientRect(), a = +c.dataset.from, b = +c.dataset.to; return Math.max(a, Math.round((a + (x - r.left) / (r.width || 1) * (b - a)) * 4) / 4); };
+document.addEventListener('mousemove', e => {
+  const old = document.querySelector('.tvb .pickhint'), c = e.target.closest?.('.tvb.pick');
+  if (!c || e.target.closest('.blk')){ old?.remove(); return; }
+  const a = +c.dataset.from, b = +c.dataset.to, h = Math.min(b - .25, pickT(c, e.clientX));
+  const hint = old && old.parentElement === c ? old : (old?.remove(), c.appendChild(Object.assign(document.createElement('div'), {className:'pickhint'})));
+  hint.style.left = (h - a) / (b - a) * 100 + '%'; hint.style.width = Math.min(1, b - h) / (b - a) * 100 + '%'; hint.textContent = `+ ${hhmm(h)}`;
+});
 // Vis hvor en ny opgave lander, når musen holdes over et tomt felt
 document.addEventListener('mousemove', e => {
-  const old = document.querySelector('.pickhint'), c = e.target.closest?.('.col.pick');
+  const old = document.querySelector('.col .pickhint'), c = e.target.closest?.('.col.pick');
   if (!c || e.target.closest('.blk')){ old?.remove(); return; }
   const r = c.getBoundingClientRect(), from = +c.dataset.from, px = +c.dataset.px;
   const h = Math.round((from + (e.clientY - r.top) / px) * 4) / 4;
@@ -1183,7 +1250,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '47', APP_D = '2026-12-29 13:33';
+const APP_V = '48', APP_D = '2026-12-29 13:40';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
