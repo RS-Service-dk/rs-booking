@@ -1017,6 +1017,51 @@ if (SK){
     await refresh();
   }, 5000);
 
+  // Rul ved at trække med fingeren. Pi'en melder fingeren som en mus, så browseren gør det ikke selv.
+  // Kommer berøringen som rigtig touch, ruller browseren selv, og så blander vi os ikke.
+  let dr = null, glid = 0, stopKlik = 0;
+  const TEKST = 'textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=date]):not([type=time]):not([type=file])';
+  const ruller = (e, akse) => {
+    for (; e && e !== document.body && e !== document.documentElement; e = e.parentElement){
+      const s = getComputedStyle(e), o = akse === 'y' ? s.overflowY : s.overflowX;
+      if (/auto|scroll/.test(o) && (akse === 'y' ? e.scrollHeight > e.clientHeight + 1 : e.scrollWidth > e.clientWidth + 1)) return e;
+      if (s.position === 'fixed') return null;                       // siden bag et åbent vindue skal ligge stille
+    }
+    return document.scrollingElement;
+  };
+  const flyt = (d, px) => { if (!d.el) return false; const k = d.el.currentCSSZoom || 1, n = d.akse === 'y' ? 'scrollTop' : 'scrollLeft', f = d.el[n]; d.el[n] = f - px / k; return d.el[n] !== f; };
+  document.addEventListener('pointerdown', e => {
+    if (glid){ cancelAnimationFrame(glid); glid = 0; stopKlik = Date.now() + 400; } else stopKlik = 0;      // et tryk stopper rulningen
+    dr = null;
+    if (e.pointerType !== 'mouse' || e.button || e.target.closest?.('#kb,#pause,select,input[type=range]')) return;
+    const r = e.target.getBoundingClientRect?.();
+    if (e.clientX >= document.documentElement.clientWidth || (r && e.target.clientWidth && e.target.scrollHeight > e.target.clientHeight && /auto|scroll/.test(getComputedStyle(e.target).overflowY) && e.clientX > r.right - 18)) return;   // selve rullebjælken
+    dr = {x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, t:e.timeStamp, v:0, mål:e.target, i:false};
+  }, true);
+  document.addEventListener('mousedown', e => {           // vent med at åbne tastaturet, til vi ved, om det er et tryk eller et træk
+    const f = dr && e.target.closest?.(TEKST); if (f && f !== document.activeElement){ e.preventDefault(); dr.felt = f; }
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!dr || e.pointerType !== 'mouse') return; if (!(e.buttons & 1)){ dr = null; return; }
+    if (!dr.i){
+      const dx = e.clientX - dr.x, dy = e.clientY - dr.y; if (Math.hypot(dx, dy) < 12) return;
+      if (dr.mål.closest?.(TEKST) === document.activeElement && document.activeElement !== document.body){ dr = null; return; }   // markering i et åbent felt
+      dr.i = true; dr.akse = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x'; dr.el = ruller(dr.mål, dr.akse); dr.lx = e.clientX; dr.ly = e.clientY; dr.t = e.timeStamp; return;
+    }
+    const px = dr.akse === 'y' ? e.clientY - dr.ly : e.clientX - dr.lx, ms = Math.max(1, e.timeStamp - dr.t);
+    flyt(dr, px); dr.v = dr.v * .6 + px / ms * .4; dr.lx = e.clientX; dr.ly = e.clientY; dr.t = e.timeStamp;
+  }, true);
+  document.addEventListener('pointerup', e => {
+    const d = dr; dr = null; if (!d || e.pointerType !== 'mouse') return;
+    if (!d.i){ if (d.felt && !stopKlik) d.felt.focus(); return; }
+    stopKlik = Date.now() + 400; if (e.timeStamp - d.t > 80) return;
+    let v = Math.max(-4, Math.min(4, d.v)), t0 = performance.now();
+    const trin = n => { const ms = Math.min(50, n - t0); t0 = n; v *= Math.pow(.9965, ms); glid = Math.abs(v) > .03 && flyt(d, v * ms) ? requestAnimationFrame(trin) : 0; };
+    if (Math.abs(v) > .15) glid = requestAnimationFrame(trin);
+  }, true);
+  document.addEventListener('click', e => { if (e.isTrusted && Date.now() < stopKlik){ stopKlik = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener('dragstart', e => e.preventDefault());
+
   // Skærmtastatur (der sidder intet tastatur ved skærmen)
   const kb = document.createElement('div'); kb.id = 'kb'; kb.hidden = true; document.body.append(kb);
   let el = null, up = false, sym = false, phys = false;
@@ -1068,7 +1113,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '39', APP_D = '2026-12-28 09:08';
+const APP_V = '45', APP_D = '2026-12-29 13:06';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
