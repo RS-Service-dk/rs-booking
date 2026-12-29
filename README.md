@@ -56,7 +56,7 @@ Kunden bekræfter at have læst `apps/booking/privatliv.html`, og tidspunktet ge
 - Værksted: https://booking.rs-service.nu/vaerksted/
 - Siderne ligger hos one.com i subdomænets egen mappe. `.github/workflows/onecom.yml` lægger `apps/` over ved hver push (hemmeligheden `ONECOM_SFTP`; serverens nøgle er låst i `tools/onecom/known_hosts`). Skiftes SFTP-koden hos one.com, skal hemmeligheden også skiftes.
 - Den gamle adresse https://rs-service-dk.github.io/rs-booking/ virker, til alle er flyttet. Logins (mekanikere: brugernavn `værksted`; Dannie: sin mail)
-- Indtil åbning viser siden "Online booking åbner 1. januar", og databasen afviser bookinger.
+- Indtil åbning viser siden "Online booking åbner mandag den 4. januar", og databasen afviser bookinger.
 - Dannie og Michael tester via et testlink med en hemmelig kode (`?test=…`). Koden står ikke i repoet.
   Bookinger lavet med testlinket markeres `is_test`.
 - Ny testkode: `update public.settings set test_code_hash = extensions.crypt('NY-KODE', extensions.gen_salt('bf')) where id = 1;`

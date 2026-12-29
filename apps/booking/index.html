@@ -210,7 +210,7 @@ const V = [
 function render(){ steps(); $('body').innerHTML = V[S.step](); foot(); }
 const top = () => window.scrollTo({top:0, behavior:'smooth'});
 
-// Før åbning (1. januar) virker booking kun via testlink: ...?test=KODE
+// Før åbning (4. januar 2027) virker booking kun via testlink: ...?test=KODE
 // Koden gemmes på telefonen, så den også virker fra et ikon på hjemmeskærmen.
 let CODE = new URLSearchParams(location.search).get('test');
 try { if (CODE) localStorage.setItem('rs-test', CODE); else CODE = localStorage.getItem('rs-test'); } catch(e) {}
@@ -260,7 +260,7 @@ document.addEventListener('input', e => {
   foot();
 });
 
-const CLOSED = '<h2>Online booking åbner 1. januar</h2><p class="hint">Indtil da er du velkommen til at ringe på <b style="white-space:nowrap">+45 6012 2222</b>.</p>';
+const CLOSED = '<h2>Online booking åbner mandag den 4. januar</h2><p class="hint">Indtil da er du velkommen til at ringe på <b style="white-space:nowrap">+45 6012 2222</b>.</p>';
 Promise.all([rpc('booking_access', {}), CODE ? rpc('booking_access', {p_test_code: CODE}) : false])
   .then(([open, test]) => {
     if (!open && !test){ $('steps').style.display = 'none'; $('foot').style.display = 'none'; $('body').innerHTML = CLOSED; return; }
@@ -286,7 +286,7 @@ loadSlots().then(() => { if (S.step === 2) render(); });
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '51', APP_D = '2026-12-29 16:47';
+const APP_V = '52', APP_D = '2026-12-29 17:01';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
