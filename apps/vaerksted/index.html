@@ -685,11 +685,14 @@ async function loadBackup(){
 function vAdmin(){
   const m = new Date(), f = iso(new Date(m.getFullYear(), m.getMonth(), 1)), t = iso(m);
   return `<div class="box" style="margin-bottom:14px"><h3>Medarbejdere og pinkoder</h3>
-   ${W.map(w => `<div class="wrow"><span class="nm" style="${w.active ? '' : 'opacity:.5'}">${esc(w.name)}<div class="who" style="font-weight:400">${w.active ? (w.has_pin ? 'Pinkode sat' : 'Mangler pinkode') : 'Inaktiv – kan ikke stemple'}</div></span>
-     ${w.active ? `<button class="btn" data-setpin="${w.id}">${w.has_pin ? 'Ny pinkode' : 'Sæt pinkode'}</button>` : ''}
-     <button class="btn ghost" data-act="${w.id}">${w.active ? 'Deaktivér' : 'Aktivér'}</button></div>`).join('')}
+   ${W.filter(w => w.active).map(w => `<div class="wrow"><span class="nm">${esc(w.name)}<div class="who" style="font-weight:400">${w.has_pin ? 'Pinkode sat' : 'Mangler pinkode'}</div></span>
+     <button class="btn" data-setpin="${w.id}">${w.has_pin ? 'Ny pinkode' : 'Sæt pinkode'}</button>
+     <button class="btn ghost" data-fj="${w.id}">Fjern</button></div>`).join('')}
    <div class="addp" style="grid-template-columns:minmax(0,1fr) auto"><input id="nwname" placeholder="Ny medarbejder (navn)"><button class="btn dark" id="nwadd">Tilføj</button></div>
-   <p class="who" style="margin:8px 0 0">Når nogen stopper: deaktivér dem her, og skift værkstedets kodeord herunder.</p></div>
+   <p class="who" style="margin:8px 0 0">Når nogen stopper: fjern dem her, og skift værkstedets kodeord herunder.</p>
+   ${W.some(w => !w.active) ? `<details style="margin-top:12px"><summary style="cursor:pointer;padding:8px 0;font-weight:600">Tidligere medarbejdere (${W.filter(w => !w.active).length})</summary>
+     <p class="who" style="margin:0 0 6px">Gemmes, så deres timer og gamle arbejdskort stadig kan slås op.</p>
+     ${W.filter(w => !w.active).map(w => `<div class="wrow"><span class="nm" style="opacity:.6">${esc(w.name)}</span><button class="btn ghost" data-act="${w.id}">Tilføj igen</button></div>`).join('')}</details>` : ''}</div>
   <div class="box" style="margin-bottom:14px"><h3>Værkstedets kodeord</h3>
    <div class="addp" style="grid-template-columns:minmax(0,1fr) auto;margin-top:0"><input id="vk" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nyt kodeord (mindst 8 tegn)" aria-label="Nyt kodeord til værkstedet"><button class="btn dark" id="vkgo">Skift</button></div>
    <p class="who" style="margin:8px 0 0">Gælder brugeren <b>værksted</b>. Alle, der er logget ind med det gamle kodeord, bliver logget ud – også skærmen, så log den ind igen bagefter. Dit eget login ændres ikke.</p></div>
@@ -978,6 +981,17 @@ document.addEventListener('click', async e => {
       sel = g('nd'); wk = monday(new Date(sel + 'T12:00')); V = 'cal'; closeAll(); toast('Opgave oprettet'); await refresh(); return; }
 
     // indstillinger
+    if (q('[data-fj]')){ const w = W.find(x => x.id === +q('[data-fj]').dataset.fj);
+      const nu = (await get(`/jobs?select=id&worker_id=eq.${w.id}&status=in.(bekraeftet,modtaget,i_gang,klar)&limit=100`)).length;
+      $('qvdlg').innerHTML = `<h2 style="margin:0 0 10px">Fjern ${esc(w.name)}?</h2><p style="margin:0 0 10px">${esc(w.name)} forsvinder fra listen, kalenderen og værkstedsskærmen og kan ikke stemple mere. Gamle timer og arbejdskort bliver gemt.</p>
+        ${nu ? `<p class="qvn"><b>${nu} åben${nu === 1 ? '' : 'e'} opgave${nu === 1 ? '' : 'r'}</b> står stadig på ${esc(w.name)}. Husk at give ${nu === 1 ? 'den' : 'dem'} til en anden i kalenderen.</p>` : ''}
+        <button class="btn" data-fjja="${w.id}" style="width:100%;margin-top:14px">Fjern ${esc(w.name)}</button><button class="btn ghost" id="qvclose" style="width:100%;margin-top:8px">Annullér</button>`;
+      $('qv').hidden = false; return; }
+    if (q('[data-fjja]')){ const w = W.find(x => x.id === +q('[data-fjja]').dataset.fjja);
+      if (onShift(w.id) || runningOf(w.id)){ $('qv').hidden = true; toast(`${w.name} er mødt ind eller har tid i gang – stop den først`); return; }
+      try { await rpc('fjern_medarbejder', {p_worker:w.id}); }
+      catch(err) { if (!/fjern_medarbejder|schema cache/.test(err.message)) throw err; await patch(`/workers?id=eq.${w.id}`, {active:false}); }
+      $('qv').hidden = true; toast(`${w.name} er fjernet`); await refresh(); return; }
     if (q('[data-act]')){ const w = W.find(x => x.id === +q('[data-act]').dataset.act); await patch(`/workers?id=eq.${w.id}`, {active:!w.active}); toast(w.name + (w.active ? ' er deaktiveret' : ' er aktiv igen')); await refresh(); return; }
     if (t.id === 'vkgo'){ const k = $('vk').value;
       if (k.length < 8){ toast('Kodeordet skal være på mindst 8 tegn'); return; }
@@ -1169,7 +1183,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '46', APP_D = '2026-12-29 13:21';
+const APP_V = '47', APP_D = '2026-12-29 13:33';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
