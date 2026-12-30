@@ -96,3 +96,7 @@ Skærmtilstand (`?skaerm=1`, huskes i browseren): starter på Mekanikere, går t
 ## Dele på arbejdskortet (slået fra 30. dec. 2026)
 
 Feltet *Dele* er skjult, til AD Danmarks API er klar. Tabellen `job_parts` og al koden er der stadig. Slå til igen med `const DELE = true` i `apps/vaerksted/index.html`.
+
+## Statistik (kun ejer)
+
+Fanen *Statistik* regner på opgaver, stemplet tid og mødetid. Testopgaver er ikke med, pauser er trukket fra, og stempler på over 12 timer tælles ikke med. Tallene pr. medarbejder er en kontrolforanstaltning: medarbejderne skal oplyses om dem.
