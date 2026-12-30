@@ -46,6 +46,7 @@ main{max-width:1100px;margin:auto;padding:16px max(3vw,12px) 90px}
 .job .t{font:600 22px/1 Outfit,sans-serif}.job .t small{display:block;font:400 12px "Open Sans";color:var(--mut);margin-top:4px}
 .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .plate{font:700 14px Inter,sans-serif;letter-spacing:.05em;background:#fff;color:#111;border:2px solid #111;border-radius:6px;padding:1px 7px 1px 0;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.plate.fri{padding-left:7px;max-width:100%;white-space:normal;overflow-wrap:anywhere;letter-spacing:.02em}.plate.fri:before{display:none}
 .plate:before{content:"DK";background:#1d3fa8;color:#fff;font-size:9px;padding:4px 3px;align-self:stretch;display:grid;place-items:center}
 .car{font-weight:600}
 .who{color:var(--mut);font-size:14px}
@@ -421,6 +422,11 @@ const runningOf = wid => TT.find(t => t.worker_id === wid && !t.ended_at);
 const onShift = wid => SHIFTS.find(s => s.worker_id === wid && !s.ended_at);
 const shiftMsToday = wid => SHIFTS.filter(s => s.worker_id === wid).reduce((a, s) => { const st = new Date(Math.max(new Date(s.started_at), dayStart())); return a + ms(st, s.ended_at); }, 0);
 // Ydelser med Dannies fritekst: "Bremser & undervogn: skift klodser foran"
+// Feltet kan være nummerplade, stelnummer eller fri tekst. De to første gemmes uden mellemrum og med store bogstaver
+const erPlade = s => /^[A-ZÆØÅ0-9]{2,8}$/.test(s || ''), erReg = s => /^[A-ZÆØÅ0-9]+$/.test(s || '') && /\d/.test(s), pk = s => !s || erPlade(s) ? '' : ' fri';
+const bilNr = s => { s = s.trim().replace(/\s+/g, ' '); const k = s.replace(/[\s.-]/g, '').toUpperCase(), n = k.replace(/\D/g, '').length;
+  if (/^[A-HJ-NPR-Z0-9]{17}$/.test(k) && n >= 4) return k;      // stelnummer
+  return /^[A-ZÆØÅ0-9]+$/.test(k) && !/(^| )[a-zæøå]{3,}( |$)/i.test(s) && (k.length <= 8 ? n >= 2 : n >= 5 && k.length <= 20) ? k : s; };
 const UNAVN = 'Uden navn';                          // kunde oprettet uden navn
 const hvad = j => svcs(j).join(', ') || j.customer_message || 'Opgaven er ikke beskrevet';
 const svcs = j => (j.services || []).map(x => j.service_notes?.[x] ? `${x}: ${j.service_notes[x]}` : x);
@@ -458,7 +464,7 @@ function card(j){
   const run = (j.job_time || []).filter(l => !l.ended_at).map(l => wName(l.worker_id));
   return `<button class="job" data-j="${j.id}" style="--c:${s[2]}">
   <div class="t">${hm(d)}<small>${Math.round(j.minutes/6)/10} t</small></div>
-  <div><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span>${j.is_test ? '<span class="test">TEST</span>' : ''}<span class="pill" style="--c:${s[2]}">${s[1]}</span></div>
+  <div><div class="top"><span class="plate${pk(v.plate)}">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span>${j.is_test ? '<span class="test">TEST</span>' : ''}<span class="pill" style="--c:${s[2]}">${s[1]}</span></div>
   <div class="who">${j.worker_id ? `<b>${esc(wName(j.worker_id))}</b> · ` : (j.status === 'ny' ? '' : '<b>Ikke fordelt</b> · ')}${boss() ? `${c.company ? `<b>${esc(c.company)}</b> · ` : ''}${esc(c.name)} · ${esc(c.phone)}${j.source === 'app' ? ' · booket i app' : ''}` : esc(hm(d) + '–' + hm(endOf(j)))}${run.length ? ' · ⏱ ' + esc(run.join(', ')) : ''}</div>
   <div class="chips">${svcs(j).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil</span>' : ''}</div></div></button>`;
 }
@@ -595,7 +601,7 @@ function vMek(){
 // ---------- Kunder (kun ejer) ----------
 function vKunder(){
   return `<h2 style="font-size:22px;margin:4px 0 12px">Kunder</h2>
-    <input id="ksq" type="search" placeholder="Søg på navn, firma, telefon eller nummerplade" value="${esc(KQ)}" autocomplete="off" style="margin-bottom:14px">
+    <input id="ksq" type="search" placeholder="Søg på navn, firma, telefon, nummerplade eller stelnr." value="${esc(KQ)}" autocomplete="off" style="margin-bottom:14px">
     <div id="kres"><p class="who">Henter…</p></div>`;
 }
 async function searchCustomers(){
@@ -609,7 +615,7 @@ async function searchCustomers(){
       if (digits.length >= 3) ors.push(`phone.ilike.${enc('*' + digits.split('').join('*') + '*')}`);
       const [a, vs] = await Promise.all([
         get(`/customers?select=${sel}&or=(${ors.join(',')})&order=name&limit=30`),
-        get(`/vehicles?select=customer_id&plate=ilike.${like(q.replace(/\s/g, '').toUpperCase())}&limit=30`)]);
+        get(`/vehicles?select=customer_id&or=(plate.ilike.${like(q)},plate.ilike.${like(q.replace(/\s/g, ''))})&limit=30`)]);
       const ids = [...new Set(vs.map(v => v.customer_id).filter(id => id && !a.some(c => c.id === id)))];
       rows = a.concat(ids.length ? await get(`/customers?select=${sel}&id=in.(${ids.join(',')})`) : []);
     }
@@ -635,7 +641,7 @@ async function sheetCustomer(id){
      <div class="row" style="margin-top:10px"><button class="btn dark" id="csave">Gem ændringer</button><a class="btn ghost" href="tel:${esc(String(c.phone).replace(/\s/g, ''))}" style="text-decoration:none">Ring op</a></div>
      <p class="who" style="margin:8px 0 0">Kunde siden ${fd(c.created_at)}</p></div>
    ${(c.vehicles || []).map(v => { const js = (v.jobs || []).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
-     return `<div class="box"><div class="top" style="margin-bottom:8px"><span class="plate">${esc(v.plate)}</span><span class="car">${esc(v.make_model || '')}${v.year ? ' · ' + v.year : ''}</span></div>
+     return `<div class="box"><div class="top" style="margin-bottom:8px"><span class="plate${pk(v.plate)}">${esc(v.plate)}</span><span class="car">${esc(v.make_model || '')}${v.year ? ' · ' + v.year : ''}</span></div>
        ${js.length ? `<table class="parts">${js.map(j => `<tr><td><button class="link" data-oj="${j.id}">${fd(j.starts_at)}</button></td><td>${esc(hvad(j))}${j.km ? ` · ${Number(j.km).toLocaleString('da-DK')} km` : ''}</td><td><span class="pill" style="--c:${stOf(j.status)[2]}">${stOf(j.status)[1]}</span>${j.is_test ? ' <span class="test">TEST</span>' : ''}</td></tr>`).join('')}</table>` : '<p class="who" style="margin:0">Ingen opgaver endnu.</p>'}
        <button class="btn" data-newfor="${v.id}" style="width:100%;margin-top:10px">+ Ny opgave på ${esc(v.plate)}</button></div>`; }).join('')}
    <button class="btn ghost" data-newfor="0">+ Ny opgave på en anden bil</button>
@@ -651,7 +657,7 @@ function quickView(j){
     j.new_tires ? `<li class="hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</li>` : '',
     j.loan_car ? '<li class="hot">Kunden skal have lånebil</li>' : ''].join('');
   const parts = deleAf(j);
-  $('qvdlg').innerHTML = `<div class="top" style="margin-bottom:4px"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span><span class="pill" style="--c:${s[2]}">${s[1]}</span></div>
+  $('qvdlg').innerHTML = `<div class="top" style="margin-bottom:4px"><span class="plate${pk(v.plate)}">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span><span class="pill" style="--c:${s[2]}">${s[1]}</span></div>
     <p class="who" style="margin:4px 0 0">${hm(d)}–${hm(endOf(j))}${w ? ' · ' + esc(wName(w)) : ''}${j.km ? ` · ${Number(j.km).toLocaleString('da-DK')} km` : ''}</p>
     <h3 style="font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 0 0">Det skal laves</h3>
     <ul class="qvl">${items || '<li>Ingen ydelser angivet</li>'}</ul>
@@ -666,7 +672,7 @@ function quickView(j){
 // ---------- Påmindelse når en mekaniker stopper tiden ----------
 function remind(id){
   const j = JOBS.get(id), v = j?.vehicles || {};
-  $('qvdlg').innerHTML = `${v.plate ? `<div class="top" style="margin-bottom:10px"><span class="plate">${esc(v.plate)}</span><span class="car">${esc(v.make_model || '')}</span></div>` : ''}
+  $('qvdlg').innerHTML = `${v.plate ? `<div class="top" style="margin-bottom:10px"><span class="plate${pk(v.plate)}">${esc(v.plate)}</span><span class="car">${esc(v.make_model || '')}</span></div>` : ''}
     <h2 style="font-size:26px;line-height:1.25;margin:0 0 18px">Har du husket km-stand og arbejdskort?</h2>
     <button class="btn" id="qvclose" style="width:100%">Ja, det er gjort</button>
     ${j ? `<button class="btn ghost" data-full="${j.id}" style="width:100%;margin-top:8px">Åbn arbejdskort</button>` : ''}`;
@@ -753,7 +759,7 @@ function vLive(){
     if (!r) return `<div class="lk ${s ? 'vent' : 'ude'}"><div class="ltop"><h3>${esc(w.name)}</h3><span class="lst">${s ? 'Mødt ind' : shiftMsToday(w.id) ? 'Gået hjem' : 'Ikke mødt ind'}</span></div><div class="lintet">${s ? 'Ingen tid i gang' : '—'}</div>${naeste}${fod}</div>`;
     const used = j ? jobMs(j) : ms(r.started_at), booked = (j?.minutes || 0) * 6e4;
     return `<button class="lk gang" data-j="${j?.id || ''}"><div class="ltop"><h3>${esc(w.name)}</h3><span class="lst">● Arbejder</span></div>
-      <div class="lbil"><span class="plate">${esc(v.plate || '#' + r.job_id)}</span> ${esc(v.make_model || '')}</div><p class="lsv">${j ? esc(hvad(j)) : ''}</p>
+      <div class="lbil"><span class="plate${pk(v.plate)}">${esc(v.plate || '#' + r.job_id)}</span> ${esc(v.make_model || '')}</div><p class="lsv">${j ? esc(hvad(j)) : ''}</p>
       <div class="lur" data-t0="${esc(r.started_at)}">${hms(ms(r.started_at))}</div><p class="lsid">i gang siden ${hm(r.started_at)}</p>
       ${booked ? `<div data-lj="${j.id}">${liveTid(used, booked)}</div>` : ''}${naeste}${fod}</button>`; };
   const n = ws.filter(w => runningOf(w.id)).length, brugt = idag.reduce((a, j) => a + jobMs(j), 0), book = idag.reduce((a, j) => a + j.minutes * 6e4, 0);
@@ -915,7 +921,7 @@ function sheet(j){
   const mail = EMAIL[j.customer_id];
   $('panel').innerHTML = `<div class="phead"><h2>Arbejdskort #${j.id}${j.is_test ? ' <span class="test">TEST</span>' : ''}</h2>${boss() ? '<button class="btn" id="ret">✎ Ret opgaven</button>' : ''}<button class="x" id="cl" aria-label="Luk">✕</button></div>
   <div class="pbody">
-   <div class="kt"><div class="box"><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.plate ? '' : v.make_model || '')}</span></div>
+   <div class="kt"><div class="box"><div class="top"><span class="plate${pk(v.plate)}">${esc(v.plate || '—')}</span><span class="car">${esc(v.plate ? '' : v.make_model || '')}</span></div>
      <div class="who" style="margin-top:6px">${dayLabel(d)} kl. ${hm(d)} · ca. ${Math.round(j.minutes/6)/10} t</div></div>
    <div class="box"><h3>Status</h3><div class="sts">${sts.map(x => `<button class="st" data-s="${x[0]}" style="--c:${x[2]}" aria-pressed="${x[0] === j.status}" ${!boss() && !MECH_ST.includes(x[0]) ? 'disabled' : ''}>${x[1]}</button>`).join('')}</div>
      ${boss() && mail && ['bekraeftet','klar'].includes(j.status) ? `<p style="margin:10px 0 0"><a href="${mailto(j, mail)}">✉ Skriv mail til kunden</a> <span class="who">(${j.status === 'klar' ? 'bilen er klar' : 'tiden er bekræftet'})</span></p>` : ''}</div>
@@ -927,9 +933,9 @@ function sheet(j){
    ${boss() ? `<div class="box"><h3>Kunde</h3><dl>${c.company ? `<dt>Firma</dt><dd><b>${esc(c.company)}</b></dd>` : ''}<dt>Navn</dt><dd>${esc(c.name)}</dd><dt>Telefon</dt><dd>${c.phone ? `<a href="tel:${esc(String(c.phone).replace(/\s/g,''))}">${esc(c.phone)}</a>` : '—'}</dd>
      <dt>E-mail</dt><dd>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : mail === null ? '—' : 'Henter…'}</dd><dt>Booket via</dt><dd>${j.source === 'app' ? 'Booking-appen' : 'Telefon / manuelt'}</dd></dl>
      ${(() => { const o = (OTHERCARS[j.customer_id] || []).filter(x => x.id !== v.id);
-        return `${o.length ? `<p style="margin:10px 0 0"><b>Kundens andre biler:</b> ${o.map(x => `<span class="plate" style="font-size:12px;padding:1px 6px">${esc(x.plate)}</span> ${esc(x.make_model || '')}`).join(' · ')}</p>` : ''}
+        return `${o.length ? `<p style="margin:10px 0 0"><b>Kundens andre biler:</b> ${o.map(x => `<span class="plate${pk(x.plate)}" style="font-size:12px;padding:1px 6px">${esc(x.plate)}</span> ${esc(x.make_model || '')}`).join(' · ')}</p>` : ''}
         <button class="btn ghost" data-cust="${j.customer_id}" style="width:100%;margin-top:10px">Se kunden${o.length ? ` og alle ${o.length + 1} biler` : ''}</button>`; })()}</div>` : ''}
-   <div class="box"><h3>Bil</h3><dl><dt>Nummerplade</dt><dd>${esc(v.plate || '—')}</dd></dl>
+   <div class="box"><h3>Bil</h3><dl><dt>${pk(v.plate) ? 'Stelnr./navn' : 'Nummerplade'}</dt><dd>${esc(v.plate || '—')}</dd></dl>
      <label for="km">Km-stand</label><input id="km" inputmode="numeric" value="${esc(j.km ?? '')}"></div>
    </div><div class="kk">
    <div class="box"><h3>Opgave <span class="saved" id="snsaved"></span></h3><div class="chips" style="margin:0 0 8px">${(boss() ? j.services || [] : svcs(j)).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil ønsket</span>' : ''}</div>
@@ -996,7 +1002,7 @@ const opret = async (tabel, o) => (await api('POST', `/${tabel}?select=id`, o, '
 // Gemmer en opgave, der ikke er fuldt udfyldt, eller retter en eksisterende. Giver opgavens nummer, eller null hvis der fortrydes
 async function gemOpgave(f, ed){
   const j = ed?.job, gl = ed?.k, har = f.name || f.phone || f.company || f.email, kd = {name:f.name || UNAVN, phone:f.phone, company:f.company || null, email:f.email || null};
-  const bil = f.plate ? (await get(`/vehicles?select=id,customer_id,customers(name)&plate=eq.${enc(f.plate)}`))[0] : null;
+  let bil = erReg(f.plate) ? (await get(`/vehicles?select=id,customer_id,customers(name)&plate=eq.${enc(f.plate)}`))[0] : null;
   let cid = j?.customer_id, vid = null;
   if (!j){
     const k = f.phone ? await kundeMedTlf(f.phone) : null;
@@ -1016,6 +1022,7 @@ async function gemOpgave(f, ed){
     }
   }
   const flyttet = j && cid !== j.customer_id, gv = j?.vehicles;
+  if (f.plate && !erReg(f.plate)) bil = (await get(`/vehicles?select=id,customer_id&plate=eq.${enc(f.plate)}&customer_id=eq.${cid}`))[0] || (gv?.plate === f.plate ? {id:gv.id, customer_id:j.customer_id} : null);      // fri tekst hører til kunden
   if (f.plate){
     if (bil){ vid = bil.id; const o = {}; if (f.car) o.make_model = f.car; if (!bil.customer_id || (flyttet && gv?.id === bil.id)) o.customer_id = cid; if (Object.keys(o).length) await patch(`/vehicles?id=eq.${vid}`, o); }
     else if (gv?.id && !flyttet && !(await get(`/jobs?select=id&vehicle_id=eq.${gv.id}&id=neq.${j.id}&limit=1`)).length){ vid = gv.id; await patch(`/vehicles?id=eq.${vid}`, {plate:f.plate, make_model:f.car || null}); }   // pladen var tastet forkert
@@ -1034,7 +1041,7 @@ function sheetNew(o = {}){
   $('panel').innerHTML = `<div class="phead"><h2>${ej ? `Ret opgave #${ej.id}` : 'Ny opgave'}</h2><button class="x" id="cl" aria-label="Luk">✕</button></div>
   <div class="pbody"><div class="box"><div class="cols"><div>
    <div class="grid2"><div><label for="nd">Dato</label><input id="nd" type="date" value="${o.date || sel}"></div><div><label for="nt">Tid</label><input id="nt" type="time" value="${o.time || '08:00'}" step="900"></div></div>
-   <div class="grid2"><div><label for="npl">Nummerplade</label><input id="npl" placeholder="AB 12 345" autocapitalize="characters" value="${esc(o.plate || '')}"></div><div><label for="ncar">Bil (mærke og model)</label><input id="ncar" placeholder="fx VW Passat 2.0 TDI" value="${esc(o.car || '')}"></div></div>
+   <div class="grid2"><div><label for="npl">Nummerplade, stelnr. eller navn</label><input id="npl" placeholder="AB 12 345" maxlength="60" autocomplete="off" value="${esc(o.plate || '')}"></div><div><label for="ncar">Bil (mærke og model)</label><input id="ncar" placeholder="fx VW Passat 2.0 TDI" value="${esc(o.car || '')}"></div></div>
    <div class="grid2"><div><label for="nn">Kundens navn</label><input id="nn" autocomplete="off" value="${esc(o.name || '')}"></div><div><label for="nph">Telefon</label><input id="nph" type="tel" value="${esc(o.phone || '')}"></div></div>
    <div class="grid2"><div><label for="ncomp">Firma</label><input id="ncomp" autocomplete="off" value="${esc(o.company || '')}"></div><div><label for="nem">E-mail</label><input id="nem" type="email" autocomplete="off" value="${esc(o.email || '')}"></div></div>
    <label for="nm">Beskrivelse</label><textarea id="nm" rows="3" placeholder="Hvad har kunden sagt?">${esc(ej?.customer_message || '')}</textarea>
@@ -1306,16 +1313,16 @@ document.addEventListener('click', async e => {
       const sum = [...document.querySelectorAll('#nsv [aria-pressed=true]')].reduce((a, x) => a + +x.dataset.min, 0); if (sum && !$('nmin').dataset.hand) $('nmin').value = sum; return; }
     if (t.id === 'nsave'){ const g = id => $(id).value.trim(), svs = [...document.querySelectorAll('#nsv [aria-pressed=true]')].map(b => b.dataset.sv);
       const notes = {}; document.querySelectorAll('[data-svn]').forEach(x => { const v = x.querySelector('textarea').value.trim(); if (!x.hidden && v) notes[x.dataset.svn] = v; });
-      const f = {plate:g('npl').replace(/\s/g, '').toUpperCase(), car:g('ncar'), name:g('nn'), phone:g('nph'), company:g('ncomp'), email:g('nem').toLowerCase(), msg:g('nm'), svs, notes,
+      const f = {plate:bilNr(g('npl')), car:g('ncar'), name:g('nn'), phone:g('nph'), company:g('ncomp'), email:g('nem').toLowerCase(), msg:g('nm'), svs, notes,
         min:Math.max(15, Math.min(1440, parseInt(g('nmin'), 10) || 60)), worker:+g('nwk') || null, loan:$('nloan').checked, tires:$('ntire').checked};
-      const fejl = !g('nd') || !g('nt') ? 'Vælg dato og tid.' : f.plate && !/^[A-ZÆØÅ0-9]{2,8}$/.test(f.plate) ? 'Nummerpladen ser ikke rigtig ud.'
+      const fejl = !g('nd') || !g('nt') ? 'Vælg dato og tid.'
         : f.phone && !/^\+?[0-9]{8,15}$/.test(f.phone.replace(/[^0-9+]/g, '')) ? 'Telefonnummeret ser ikke rigtigt ud. Skriv 8 cifre, eller lad feltet stå tomt.' : f.email && !$('nem').checkValidity() ? 'Mailadressen ser ikke rigtig ud.'
         : !(f.plate || f.car || f.name || f.phone || f.company || f.msg || svs.length) ? 'Skriv mindst én ting, så opgaven kan kendes igen – fx nummerplade, navn eller hvad der skal laves.' : '';
       if (fejl){ $('nerr').textContent = fejl; return; }
       f.start = new Date(`${g('nd')}T${g('nt')}`).toISOString();
       const ed = EDIT, dag = g('nd'); t.disabled = true; $('nerr').textContent = 'Gemmer…'; let id;
       try {
-        if (!ed && f.name.length > 1 && f.phone && f.plate && svs.length){
+        if (!ed && f.name.length > 1 && f.phone && erPlade(f.plate) && svs.length){
           id = await rpc('create_manual_job', {p_name:f.name, p_phone:f.phone, p_email:f.email || null, p_plate:f.plate, p_make_model:f.car || null, p_services:svs,
               p_starts_at:f.start, p_minutes:f.min, p_message:f.msg || null, p_worker:f.worker, p_company:f.company || null, p_service_notes:notes});
           if (f.loan || f.tires) await patch(`/jobs?id=eq.${id}`, {loan_car:f.loan, new_tires:f.tires});
@@ -1537,7 +1544,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '57', APP_D = '2026-12-30 16:35';
+const APP_V = '58', APP_D = '2026-12-30 17:22';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
