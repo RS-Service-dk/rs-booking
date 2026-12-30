@@ -30,4 +30,8 @@ jobs:
           { echo "cd $MAPPE"; find . -mindepth 1 -type d | sed 's|^\./|-mkdir |'; 
             find . -type f ! -name version.json | sed 's|^\./||' | while read -r f; do echo "put $f $f"; done
             echo "put version.json version.json"; echo "ls -la"; } > /tmp/b     # versionen til sidst, så skærmen først skifter, når alt er på plads
-          sshpass -e sftp -oBatchMode=no -oStrictHostKeyChecking=yes -oUserKnownHostsFile="$GITHUB_WORKSPACE/tools/onecom/known_hosts" -b /tmp/b "$BRUGER@$VAERT"
+          for n in 1 2 3 4 5; do      # one.com svarer ikke altid første gang
+            sshpass -e sftp -4 -oConnectTimeout=30 -oBatchMode=no -oStrictHostKeyChecking=yes -oUserKnownHostsFile="$GITHUB_WORKSPACE/tools/onecom/known_hosts" -b /tmp/b "$BRUGER@$VAERT" && exit 0
+            echo "Forsøg $n mislykkedes"; sleep 20
+          done
+          exit 1
