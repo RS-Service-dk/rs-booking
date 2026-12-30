@@ -915,7 +915,7 @@ function sheet(j){
   const mail = EMAIL[j.customer_id];
   $('panel').innerHTML = `<div class="phead"><h2>Arbejdskort #${j.id}${j.is_test ? ' <span class="test">TEST</span>' : ''}</h2>${boss() ? '<button class="btn" id="ret">✎ Ret opgaven</button>' : ''}<button class="x" id="cl" aria-label="Luk">✕</button></div>
   <div class="pbody">
-   <div class="kt"><div class="box"><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span></div>
+   <div class="kt"><div class="box"><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.plate ? '' : v.make_model || '')}</span></div>
      <div class="who" style="margin-top:6px">${dayLabel(d)} kl. ${hm(d)} · ca. ${Math.round(j.minutes/6)/10} t</div></div>
    <div class="box"><h3>Status</h3><div class="sts">${sts.map(x => `<button class="st" data-s="${x[0]}" style="--c:${x[2]}" aria-pressed="${x[0] === j.status}" ${!boss() && !MECH_ST.includes(x[0]) ? 'disabled' : ''}>${x[1]}</button>`).join('')}</div>
      ${boss() && mail && ['bekraeftet','klar'].includes(j.status) ? `<p style="margin:10px 0 0"><a href="${mailto(j, mail)}">✉ Skriv mail til kunden</a> <span class="who">(${j.status === 'klar' ? 'bilen er klar' : 'tiden er bekræftet'})</span></p>` : ''}</div>
@@ -930,8 +930,7 @@ function sheet(j){
         return `${o.length ? `<p style="margin:10px 0 0"><b>Kundens andre biler:</b> ${o.map(x => `<span class="plate" style="font-size:12px;padding:1px 6px">${esc(x.plate)}</span> ${esc(x.make_model || '')}`).join(' · ')}</p>` : ''}
         <button class="btn ghost" data-cust="${j.customer_id}" style="width:100%;margin-top:10px">Se kunden${o.length ? ` og alle ${o.length + 1} biler` : ''}</button>`; })()}</div>` : ''}
    <div class="box"><h3>Bil</h3><dl><dt>Nummerplade</dt><dd>${esc(v.plate || '—')}</dd></dl>
-     <label for="mm">Mærke og model</label><input id="mm" ${v.id ? '' : 'disabled title="Skriv nummerpladen først"'} value="${esc(v.make_model || '')}" placeholder="fx VW Golf 1.4 TSI">
-     <div class="grid2"><div><label for="yr">Årgang</label><input id="yr" ${v.id ? '' : 'disabled'} inputmode="numeric" value="${esc(v.year || '')}"></div><div><label for="km">Km-stand</label><input id="km" inputmode="numeric" value="${esc(j.km ?? '')}"></div></div></div>
+     <label for="km">Km-stand</label><input id="km" inputmode="numeric" value="${esc(j.km ?? '')}"></div>
    </div><div class="kk">
    <div class="box"><h3>Opgave <span class="saved" id="snsaved"></span></h3><div class="chips" style="margin:0 0 8px">${(boss() ? j.services || [] : svcs(j)).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil ønsket</span>' : ''}</div>
      ${boss() ? (j.services || []).map((x, i) => `<label for="sn${i}">${esc(x)} – hvad skal laves?</label><textarea id="sn${i}" data-sn="${esc(x)}" rows="1" maxlength="500" placeholder="Valgfri tekst til mekanikeren">${esc(j.service_notes?.[x] || '')}</textarea>`).join('') : ''}
@@ -1385,9 +1384,6 @@ document.addEventListener('input', e => {
     j.service_notes = n; $('snsaved').textContent = '';
     saveLater('sn' + j.id, () => patch(`/jobs?id=eq.${j.id}`, {service_notes:n}).then(() => { if ($('snsaved')) $('snsaved').textContent = '✓ gemt'; }, err => toast(err.message))); }
   if (id === 'km'){ const k = parseInt(val.replace(/\D/g,''), 10); j.km = isNaN(k) ? null : k; saveLater('km', () => patch(`/jobs?id=eq.${j.id}`, {km:j.km}).catch(err => toast(err.message))); }
-  if ((id === 'mm' || id === 'yr') && j.vehicles?.id){ const v = j.vehicles;
-    if (id === 'mm') v.make_model = val; else { const y = parseInt(val, 10); v.year = y > 1900 && y < 2100 ? y : null; }
-    saveLater('veh', () => patch(`/vehicles?id=eq.${v.id}`, {make_model:v.make_model || null, year:v.year}).catch(err => toast(err.message))); }
 });
 const hhmm = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 const pickT = (c, x) => { const r = c.getBoundingClientRect(), a = +c.dataset.from, b = +c.dataset.to; return Math.max(a, Math.round((a + (x - r.left) / (r.width || 1) * (b - a)) * 4) / 4); };
@@ -1541,7 +1537,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '56', APP_D = '2026-12-30 15:52';
+const APP_V = '57', APP_D = '2026-12-30 16:35';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
