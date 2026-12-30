@@ -443,7 +443,7 @@ function card(j){
   return `<button class="job" data-j="${j.id}" style="--c:${s[2]}">
   <div class="t">${hm(d)}<small>${Math.round(j.minutes/6)/10} t</small></div>
   <div><div class="top"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span>${j.is_test ? '<span class="test">TEST</span>' : ''}<span class="pill" style="--c:${s[2]}">${s[1]}</span></div>
-  <div class="who">${j.worker_id ? `<b>${esc(wName(j.worker_id))}</b> · ` : (j.status === 'ny' ? '' : '<b>Ikke fordelt</b> · ')}${c.company ? `<b>${esc(c.company)}</b> · ` : ''}${esc(c.name)} · ${esc(c.phone)}${j.source === 'app' ? ' · booket i app' : ''}${run.length ? ' · ⏱ ' + esc(run.join(', ')) : ''}</div>
+  <div class="who">${j.worker_id ? `<b>${esc(wName(j.worker_id))}</b> · ` : (j.status === 'ny' ? '' : '<b>Ikke fordelt</b> · ')}${boss() ? `${c.company ? `<b>${esc(c.company)}</b> · ` : ''}${esc(c.name)} · ${esc(c.phone)}${j.source === 'app' ? ' · booket i app' : ''}` : esc(hm(d) + '–' + hm(endOf(j)))}${run.length ? ' · ⏱ ' + esc(run.join(', ')) : ''}</div>
   <div class="chips">${svcs(j).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${j.new_tires ? `<span class="chip hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</span>` : ''}${j.loan_car ? '<span class="chip hot">Lånebil</span>' : ''}</div></div></button>`;
 }
 // ---------- Kalender (tidsplan) ----------
@@ -503,7 +503,7 @@ function column(k, list, from, to, px, compact, showW, wid){
       ? `<span class="bx bt">${hm(d)}${showW && wn ? ` <span class="bw">${esc(wn)}</span>` : ''}</span><span class="bx bp">${esc(v.plate || '—')}</span>${ht > 50 ? `<span class="bx">${esc(svcs(j)[0] || '')}</span>` : ''}`
       : `<span class="bx"><span class="bt">${hm(d)}–${hm(e)}</span> · <span class="bp">${esc(v.plate || '—')}</span>${j.is_test ? ' <span class="test">TEST</span>' : ''} · ${esc(s[1])}</span>
          <span class="bx"><b>${esc(hvad(j))}</b>${j.new_tires ? ' · nye dæk' : ''}${j.loan_car ? ' · lånebil' : ''}</span>
-         <span class="bx">${esc(v.make_model || '')}${v.make_model ? ' · ' : ''}${esc(c.name || '')}</span>
+         <span class="bx">${esc([v.make_model, c.name].filter(Boolean).join(' · '))}</span>
          ${run.length ? `<span class="bx run">⏱ ${esc(run.join(', '))}</span>` : ''}`;
     h += `<button class="blk${j.status === 'ny' ? ' ny' : ''}${compact && nl > 1 ? ' narrow' : ''}" data-j="${j.id}" style="--c:${s[2]};top:${top}px;height:${ht}px;left:calc(${ln / nl * 100}% + 3px);width:calc(${100 / nl}% - 6px)" aria-label="${esc(hm(d) + ' ' + (v.plate || '') + ' ' + s[1] + (wn ? ' ' + wn : ''))}">${compact && run.length ? '<span class="run" style="float:right">⏱</span>' : ''}${lines}</button>`;
   }
@@ -907,11 +907,11 @@ function sheet(j){
      <div class="row"><button class="btn" id="confirm">Bekræft booking</button><button class="btn ghost" id="cancel">Afvis</button></div></div>` : ''}
    <div class="k3"><div class="kk">
    ${j.status !== 'ny' ? `<div class="box"><h3>Mekaniker</h3>${boss() && ['cal','new'].includes(V) ? wSel('aw') : `<p style="margin:0;font-weight:700">${j.worker_id ? esc(wName(j.worker_id)) : 'Ikke fordelt endnu – spørg Dannie'}</p>`}</div>` : ''}
-   <div class="box"><h3>Kunde</h3><dl>${c.company ? `<dt>Firma</dt><dd><b>${esc(c.company)}</b></dd>` : ''}<dt>Navn</dt><dd>${esc(c.name)}</dd><dt>Telefon</dt><dd>${c.phone ? `<a href="tel:${esc(String(c.phone).replace(/\s/g,''))}">${esc(c.phone)}</a>` : '—'}</dd>
-     ${boss() ? `<dt>E-mail</dt><dd>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : mail === null ? '—' : 'Henter…'}</dd>` : ''}<dt>Booket via</dt><dd>${j.source === 'app' ? 'Booking-appen' : 'Telefon / manuelt'}</dd></dl>
-     ${boss() ? (() => { const o = (OTHERCARS[j.customer_id] || []).filter(x => x.id !== v.id);
+   ${boss() ? `<div class="box"><h3>Kunde</h3><dl>${c.company ? `<dt>Firma</dt><dd><b>${esc(c.company)}</b></dd>` : ''}<dt>Navn</dt><dd>${esc(c.name)}</dd><dt>Telefon</dt><dd>${c.phone ? `<a href="tel:${esc(String(c.phone).replace(/\s/g,''))}">${esc(c.phone)}</a>` : '—'}</dd>
+     <dt>E-mail</dt><dd>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : mail === null ? '—' : 'Henter…'}</dd><dt>Booket via</dt><dd>${j.source === 'app' ? 'Booking-appen' : 'Telefon / manuelt'}</dd></dl>
+     ${(() => { const o = (OTHERCARS[j.customer_id] || []).filter(x => x.id !== v.id);
         return `${o.length ? `<p style="margin:10px 0 0"><b>Kundens andre biler:</b> ${o.map(x => `<span class="plate" style="font-size:12px;padding:1px 6px">${esc(x.plate)}</span> ${esc(x.make_model || '')}`).join(' · ')}</p>` : ''}
-        <button class="btn ghost" data-cust="${j.customer_id}" style="width:100%;margin-top:10px">Se kunden${o.length ? ` og alle ${o.length + 1} biler` : ''}</button>`; })() : ''}</div>
+        <button class="btn ghost" data-cust="${j.customer_id}" style="width:100%;margin-top:10px">Se kunden${o.length ? ` og alle ${o.length + 1} biler` : ''}</button>`; })()}</div>` : ''}
    <div class="box"><h3>Bil</h3><dl><dt>Nummerplade</dt><dd>${esc(v.plate || '—')}</dd></dl>
      <label for="mm">Mærke og model</label><input id="mm" ${v.id ? '' : 'disabled title="Skriv nummerpladen først"'} value="${esc(v.make_model || '')}" placeholder="fx VW Golf 1.4 TSI">
      <div class="grid2"><div><label for="yr">Årgang</label><input id="yr" ${v.id ? '' : 'disabled'} inputmode="numeric" value="${esc(v.year || '')}"></div><div><label for="km">Km-stand</label><input id="km" inputmode="numeric" value="${esc(j.km ?? '')}"></div></div></div>
@@ -1419,7 +1419,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '53', APP_D = '2026-12-29 18:59';
+const APP_V = '54', APP_D = '2026-12-30 15:23';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
