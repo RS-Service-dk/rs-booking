@@ -190,6 +190,19 @@ button.tvn{cursor:pointer}button.tvn:hover{background:var(--soft)}button.tvn:foc
 .tvu.lb{background:var(--soft)}.tvu.lb>.dc{min-height:46px}.tvu.lb .tvn b{font-size:16px}
 .tvr.lb .tvn b{font-size:16px}.tvr.lb{background:var(--soft)}
 .tvold{margin-top:18px}.tvold h3{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px}
+/* Statistik */
+.sth{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}.sth h2{font-size:24px}.sth .seg{flex-wrap:wrap;border-radius:22px}
+.stf{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}.stf label{margin:0;flex:0 1 200px}.stf select,.stf input{width:100%;margin-top:4px}
+.stk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin-bottom:12px}
+.stk .box{display:grid;gap:2px}.stk span{font:600 14px Inter,sans-serif;color:var(--mut)}.stk b{font:600 34px/1.15 Outfit,sans-serif}.stk small{color:var(--mut);font-size:14px}
+.stg{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}@media(min-width:1100px){.stg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stg>div{display:grid;gap:12px}.stg .who{margin:10px 0 0}.stg small.who{margin:0;font-size:13px}
+.ssb{display:flex;gap:6px;align-items:flex-end;margin-top:14px;min-height:176px}.ssb>div{flex:1;max-width:72px;display:flex;flex-direction:column;align-items:center}
+.ssb b{font:600 14px Inter,sans-serif}.ssb i{width:min(34px,90%);background:var(--or);border-radius:4px 4px 0 0}.ssb small{align-self:stretch;text-align:center;border-top:1px solid var(--line);padding-top:5px;font-size:12px;color:var(--mut);white-space:nowrap}
+.stt{overflow-x:auto}.stt table{width:100%;border-collapse:collapse;font-size:15px}.stt th{text-align:left;font:600 12px Inter,sans-serif;color:var(--mut);padding:6px 8px;white-space:nowrap}
+.stt td{padding:8px;border-top:1px solid var(--line)}.stt .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.stt td.who{white-space:nowrap}
+.sba{display:flex;align-items:center;gap:8px}.sba i{display:block;height:12px;background:var(--or);border-radius:0 4px 4px 0}.sba u{width:90px;flex:none;background:var(--line);border-radius:0 4px 4px 0}
+@media(max-width:600px){.sba i,.sba u{display:none}.stk{grid-template-columns:1fr 1fr}.stk b{font-size:27px}.stf label{flex:1 1 40%}.stt table{font-size:14px}.stt td,.stt th{padding-left:4px;padding-right:4px}.stt th{white-space:normal;vertical-align:bottom}.stt td.who{white-space:normal}}
 .laast{border:2px solid var(--or)}
 .phead #ret{min-height:40px;padding:8px 18px}
 label.nck{display:flex;align-items:center;gap:10px;margin-top:12px;cursor:pointer}.nck input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--or)}
@@ -305,6 +318,7 @@ label.nck{display:flex;align-items:center;gap:10px;margin-top:12px;cursor:pointe
     <button class="tab" role="tab" data-v="shop" aria-selected="false">På værkstedet</button>
     <button class="tab" role="tab" data-v="mek" aria-selected="false">Mekanikere</button>
     <button class="tab" role="tab" data-v="kunder" aria-selected="false" id="tkunder" hidden>Kunder</button>
+    <button class="tab" role="tab" data-v="stat" aria-selected="false" id="tstat" hidden>Statistik</button>
     <button class="tab" role="tab" data-v="admin" aria-selected="false" id="tadmin" hidden>Indstillinger</button>
   </nav>
 </header>
@@ -861,7 +875,7 @@ function hdr(){
   if (SK) $('clock').textContent = `${dayLabel(new Date())} · ${hm(new Date())}`;
   $('clock').hidden = !SK;
   document.querySelector('.tabs').hidden = !ME || (LIVE && boss());
-  $('tnew').hidden = $('tadmin').hidden = $('tkunder').hidden = $('tcal').hidden = $('tlive').hidden = document.querySelector('.fab').hidden = !boss(); if (LIVE || V === 'live') document.querySelector('.fab').hidden = true;
+  $('tnew').hidden = $('tadmin').hidden = $('tkunder').hidden = $('tstat').hidden = $('tcal').hidden = $('tlive').hidden = document.querySelector('.fab').hidden = !boss(); if (LIVE || ['live','stat'].includes(V)) document.querySelector('.fab').hidden = true;
   $('ttoday').hidden = !ME || boss();
   const nn = [...JOBS.values()].filter(j => j.status === 'ny').length; $('ncount').textContent = nn; $('ncount').hidden = !nn;
 }
@@ -870,14 +884,15 @@ function render(){
   if (!SES){ $('main').innerHTML = vLogin(); return; }
   if (!ME && OFF){ $('main').innerHTML = `<div class="login"><div class="box"><h2>Ingen forbindelse</h2><p>Appen prøver selv igen om et øjeblik.</p></div></div>`; return; }
   if (!ME){ $('main').innerHTML = `<div class="login"><div class="box"><h2>Ikke sat op endnu</h2><p>Din bruger er logget ind, men er ikke tilknyttet værkstedet. Kontakt Michael.</p></div></div>`; return; }
-  if (!boss() && ['cal','new','admin','kunder','live'].includes(V)) V = 'today';
+  if (!boss() && ['cal','new','admin','kunder','live','stat'].includes(V)) V = 'today';
   if (LIVE && boss()) V = 'live';
   if (boss() && V === 'today') V = 'cal';
   document.querySelectorAll('.tab[data-v]').forEach(t => t.setAttribute('aria-selected', t.dataset.v === V));
-  $('main').classList.toggle('bred', ['cal','today','live'].includes(V));
-  $('main').innerHTML = V === 'kunder' ? vKunder() : V === 'mek' ? vMek() : V === 'today' ? vToday() : V === 'cal' ? vCal() : V === 'live' ? vLive() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
+  $('main').classList.toggle('bred', ['cal','today','live','stat'].includes(V));
+  $('main').innerHTML = V === 'kunder' ? vKunder() : V === 'mek' ? vMek() : V === 'today' ? vToday() : V === 'cal' ? vCal() : V === 'live' ? vLive() : V === 'stat' ? vStat() : V === 'new' ? vList([...JOBS.values()].filter(j => j.status === 'ny').sort((a, b) => a.starts_at.localeCompare(b.starts_at)), 'Ingen nye bookinger.', 'Nye bookinger fra appen') : V === 'shop' ? vShop() : vAdmin();
   if (V === 'admin'){ loadClosed(); loadLimits(); loadBackup(); }
   if (V === 'kunder') searchCustomers();
+  if (V === 'stat') loadStat();
 }
 async function loadLimits(){
   let r = []; try { r = await get('/services?select=id,name,daily_limit&active=eq.true&order=sort'); } catch(e) {}
@@ -1077,6 +1092,111 @@ async function pinSubmit(){
 const timers = {};
 function saveLater(key, fn){ clearTimeout(timers[key]); timers[key] = setTimeout(fn, 800); }
 const cur = () => JOBS.get(open);
+
+// ---------- Statistik ----------
+// Statistik (kun ejer). Bruger de samme data som kalenderen: booket tid, stemplet tid og mødetid.
+// Testopgaver og annullerede opgaver er ikke med. Pauser er trukket fra både mødetid og tid på biler.
+const STAT = {p:'maaned', f:'', t:'', w:'', s:'', d:null, key:'', err:''};
+const DONE = ['klar', 'afsluttet'], GLEMT = 12 * 36e5;       // et stempel over 12 timer er glemt og tælles ikke med
+function statPeriode(){
+  const n = new Date(), y = n.getFullYear(), m = n.getMonth(), p = STAT.p;
+  if (p === 'uge') return [iso(monday(n)), iso(addD(monday(n), 6))];
+  if (p === 'maaned') return [iso(new Date(y, m, 1)), iso(new Date(y, m + 1, 0))];
+  if (p === 'sidste') return [iso(new Date(y, m - 1, 1)), iso(new Date(y, m, 0))];
+  if (p === 'aar') return [`${y}-01-01`, `${y}-12-31`];
+  return [STAT.f, STAT.t];
+}
+// Supabase giver højst 1000 rækker ad gangen
+async function hentAlle(p){
+  const r = []; for (let o = 0; ; o += 1000){ const x = await get(`${p}&limit=1000&offset=${o}`); r.push(...x); if (x.length < 1000) return r; }
+}
+async function loadStat(force){
+  const [f, t] = statPeriode(), key = f + t; if (!f || !t || (key === STAT.key && !force)) return;
+  STAT.key = key; STAT.err = '';
+  const a = enc(new Date(f + 'T00:00').toISOString()), b = enc(addD(new Date(t + 'T00:00'), 1).toISOString());
+  try {
+    const [jobs, tid, vagt] = await Promise.all([
+      hentAlle(`/jobs?select=id,starts_at,minutes,status,worker_id,source,services,loan_car,vehicles(plate,make_model),job_time(worker_id,started_at,ended_at)&is_test=eq.false&status=neq.ny&starts_at=gte.${a}&starts_at=lt.${b}&order=id`),
+      hentAlle(`/job_time?select=worker_id,started_at,ended_at,jobs!inner(is_test,services)&jobs.is_test=eq.false&started_at=gte.${a}&started_at=lt.${b}&order=id`),
+      hentAlle(`/shifts?select=worker_id,started_at,ended_at&started_at=gte.${a}&started_at=lt.${b}&order=id`)]);
+    if (STAT.key !== key) return;
+    STAT.d = {f, t, jobs, tid, vagt};
+  } catch(e) { if (STAT.key !== key) return; STAT.key = ''; STAT.d = null; STAT.err = e.message; }
+  if (V === 'stat') render();
+}
+// Tid i ms uden pauser
+function netto(l){
+  const s = new Date(l.started_at), e = l.ended_at ? new Date(l.ended_at) : new Date(); let m = e - s;
+  if (iso(s) === iso(e)) for (const [a, b] of brH()){ const x = Math.min(toH(e), b) - Math.max(toH(s), a); if (x > 0) m -= x * 36e5; }
+  return Math.max(0, m);
+}
+const glemt = l => ms(l.started_at, l.ended_at) > GLEMT;
+function statTal(){
+  const d = STAT.d, w = +STAT.w || null, s = STAT.s;
+  const alle = d.jobs.filter(j => (!w || j.worker_id === w) && (!s || (j.services || []).includes(s)));
+  const jobs = alle.filter(j => DONE.includes(j.status)).map(j => {
+    const log = (j.job_time || []).filter(l => !glemt(l)); return {...j, log, brugt:log.reduce((a, l) => a + netto(l), 0), booket:j.minutes * 6e4, hel:log.length > 0 && log.length === (j.job_time || []).length && log.every(l => l.ended_at)}; });
+  const tid = d.tid.filter(l => (!w || l.worker_id === w) && (!s || (l.jobs?.services || []).includes(s)));
+  return {alle, jobs, maalt:jobs.filter(j => j.hel), annul:alle.filter(j => j.status === 'annulleret').length, tid:tid.filter(l => !glemt(l)), glemte:tid.filter(glemt).length + d.vagt.filter(l => (!w || l.worker_id === w) && glemt(l)).length};
+}
+const sum = (a, f) => a.reduce((x, y) => x + f(y), 0), pct = x => Math.round(x * 100) + ' %';
+const afvig = (brugt, booket) => { const p = Math.round((brugt / booket - 1) * 100); return !p ? 'som booket' : p < 0 ? `${-p} % hurtigere` : `${p} % længere`; };
+function statSoejler(jobs, f, t){
+  const a = new Date(f + 'T12:00'), b = new Date(t + 'T12:00'), dage = Math.round((b - a) / 864e5) + 1, B = [], M = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+  let titel;
+  if (dage <= 16){ titel = 'dag'; for (let d = a; d <= b; d = addD(d, 1)){ const k = iso(d), n = jobs.filter(j => jobDay(j) === k).length; if (d.getDay() % 6 || n) B.push([`${d.getDate()}/${d.getMonth() + 1}`, n]); } }
+  else if (dage <= 125){ titel = 'uge'; for (let d = monday(a); d <= b; d = addD(d, 7)){ const k = iso(d), e = iso(addD(d, 6)); B.push([`Uge ${isoWeek(d)}`, jobs.filter(j => jobDay(j) >= k && jobDay(j) <= e).length]); } }
+  else { titel = 'måned'; for (let d = new Date(a.getFullYear(), a.getMonth(), 1); d <= b; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)){ const k = iso(d).slice(0, 7); B.push([M[d.getMonth()], jobs.filter(j => jobDay(j).slice(0, 7) === k).length]); } }
+  const mx = Math.max(1, ...B.map(x => x[1]));
+  return `<div class="box"><h3>Færdige opgaver pr. ${titel}</h3><div class="ssb">${B.map(([n, v]) => `<div title="${n}: ${v} opgave${v === 1 ? '' : 'r'}"><b>${v || ''}</b><i style="height:${v / mx * 120}px"></i><small>${n}</small></div>`).join('')}</div></div>`;
+}
+function vStat(){
+  const [f, t] = statPeriode(), P = [['uge','Denne uge'],['maaned','Denne måned'],['sidste','Sidste måned'],['aar','I år'],['selv','Vælg datoer']];
+  const d = STAT.d && STAT.d.f === f && STAT.d.t === t ? STAT.d : null;
+  const ydelser = [...new Set((d?.jobs || []).flatMap(j => j.services || []))].sort((a, b) => a.localeCompare(b, 'da')); if (STAT.s && !ydelser.includes(STAT.s)) ydelser.push(STAT.s);
+  const top = `<div class="sth"><h2>Statistik</h2><div class="seg" role="group" aria-label="Periode">${P.map(([k, n]) => `<button data-sp="${k}" aria-pressed="${STAT.p === k}">${n}</button>`).join('')}</div></div>
+  <div class="stf">${STAT.p === 'selv' ? `<label>Fra<input id="stfra" type="date" value="${f}"></label><label>Til og med<input id="sttil" type="date" value="${t}"></label>` : ''}
+   <label>Medarbejder<select id="stw"><option value="">Alle</option>${W.filter(w => w.active || (d?.jobs || []).some(j => j.worker_id === w.id)).map(w => `<option value="${w.id}" ${String(w.id) === STAT.w ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label>
+   <label>Ydelse<select id="sts"><option value="">Alle</option>${ydelser.map(s => `<option ${s === STAT.s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+   <button class="btn dark" id="stcsv" ${d ? '' : 'disabled'}>Hent regneark</button></div>`;
+  if (!d) return top + `<div class="empty">${STAT.err ? esc(STAT.err) : t < f ? 'Til-datoen ligger før fra-datoen.' : 'Henter…'}</div>`;
+  const x = statTal(), n = x.jobs.length, brugt = sum(x.maalt, j => j.brugt), booket = sum(x.maalt, j => j.booket), app = x.alle.filter(j => j.source === 'app' && j.status !== 'annulleret').length, ialt = x.alle.length - x.annul;
+  if (!ialt && !x.tid.length) return top + '<div class="empty">Der er ingen opgaver i perioden.</div>';
+  const fl = (v, l, u) => `<div class="box"><span>${l}</span><b>${v}</b><small>${u}</small></div>`;
+  const kort = `<div class="stk">${fl(n, 'Færdige opgaver', `af ${ialt} i kalenderen${x.annul ? ` · ${x.annul} ${x.annul === 1 ? 'annulleret' : 'annullerede'}` : ''}`)}
+   ${fl(dur(sum(x.tid, netto)) + ' t', 'Tid på biler', 'stemplet i perioden')}
+   ${fl(booket ? pct(brugt / booket) : '–', 'Brugt af booket tid', booket ? `${dur(brugt)} t brugt af ${dur(booket)} t` : 'ingen færdige med tid på')}
+   ${fl(ialt ? pct(app / ialt) : '–', 'Booket online', `${app} af ${ialt} opgaver`)}</div>`;
+  // Ydelser
+  const Y = {}; for (const j of x.jobs) for (const s of j.services || []){ const y = Y[s] ||= {n:0, m:0, br:0, bo:0}; y.n++; if (j.hel && j.services.length === 1){ y.m++; y.br += j.brugt; y.bo += j.booket; } }
+  const yl = Object.entries(Y).filter(([s]) => !STAT.s || s === STAT.s).sort((a, b) => b[1].n - a[1].n), ym = Math.max(1, ...yl.map(y => y[1].n));
+  const yt = `<div class="box"><h3>Ydelser</h3>${yl.length ? `<div class="stt"><table><tr><th>Ydelse</th><th>Antal</th><th class="n">Booket</th><th class="n">Brugt</th><th></th></tr>${yl.map(([s, y]) => `<tr><td>${esc(s)}</td><td><span class="sba"><i style="width:${y.n / ym * 90}px"></i>${y.n}</span></td>${y.m ? `<td class="n">${dur(y.bo / y.m)}</td><td class="n"><b>${dur(y.br / y.m)}</b></td><td class="who">${afvig(y.br, y.bo)}</td>` : '<td class="n">–</td><td class="n">–</td><td></td>'}</tr>`).join('')}</table></div>
+   <p class="who">Booket og brugt er gennemsnit pr. opgave. Kun opgaver med én ydelse er regnet med her, så tiden hører til den rigtige.</p>` : '<p class="who">Ingen færdige opgaver endnu.</p>'}</div>`;
+  // Medarbejdere
+  const ml = W.map(w => { const v = d.vagt.filter(l => l.worker_id === w.id && !glemt(l)), tt = sum(x.tid.filter(l => l.worker_id === w.id), netto), vt = sum(v, netto), mj = x.maalt.filter(j => j.log.every(l => l.worker_id === w.id));
+    return {w, vt, tt, n:x.jobs.filter(j => j.worker_id === w.id).length, m:mj.length, br:sum(mj, j => j.brugt), bo:sum(mj, j => j.booket)}; }).filter(m => (!STAT.w || m.w.id === +STAT.w) && (m.n || m.tt || (m.vt && !STAT.s)));
+  const mt = `<div class="box"><h3>Medarbejdere</h3>${ml.length ? `<div class="stt"><table><tr><th>Navn</th><th class="n">Færdige</th><th class="n">Mødetid</th><th class="n">På biler</th><th>Del af mødetiden</th><th>Mod booket tid</th></tr>${ml.map(m => { const p = m.vt && !STAT.s ? m.tt / m.vt : null; return `<tr><td><b>${esc(m.w.name)}</b></td><td class="n">${m.n}</td><td class="n">${dur(m.vt)}</td><td class="n">${dur(m.tt)}</td><td>${p === null ? '–' : `<span class="sba"><u><i style="width:${Math.min(1, p) * 90}px"></i></u>${pct(p)}</span>`}</td><td>${m.m >= 3 ? afvig(m.br, m.bo) : '<span class="who">for få opgaver</span>'}</td></tr>`; }).join('')}</table></div>
+   <p class="who">Pauser er trukket fra. »Mod booket tid« kræver mindst 3 færdige opgaver, som medarbejderen har lavet alene. Tallet siger lige så meget om, hvor præcist tiden er sat, som om tempoet.</p>` : '<p class="who">Ingen tid i perioden.</p>'}</div>`;
+  // Største overskridelser
+  const ov = x.maalt.filter(j => j.brugt - j.booket >= 9e5).sort((a, b) => (b.brugt - b.booket) - (a.brugt - a.booket)).slice(0, 6);
+  const ot = `<div class="box"><h3>Tog længere end booket</h3>${ov.length ? `<div class="stt"><table>${ov.map(j => `<tr><td><button class="link" data-oj="${j.id}">${esc(j.vehicles?.plate || '—')}</button></td><td>${esc((j.services || []).join(', ') || '—')}<br><small class="who">${new Date(j.starts_at).toLocaleDateString('da-DK', {day:'numeric', month:'short'})}${j.worker_id ? ' · ' + esc(wName(j.worker_id)) : ''}</small></td><td class="n"><b>+${dur(j.brugt - j.booket)}</b><br><small class="who">${dur(j.brugt)} af ${dur(j.booket)}</small></td></tr>`).join('')}</table></div>` : '<p class="who">Ingen opgaver er gået mere end et kvarter over tiden.</p>'}</div>`;
+  return top + kort + `<div class="stg"><div>${statSoejler(x.jobs, f, t)}${mt}</div><div>${yt}${ot}</div></div>${x.glemte ? `<p class="who">⚠ ${x.glemte} ${x.glemte === 1 ? 'stempel' : 'stempler'} på over 12 timer er ikke talt med. Nogen har nok glemt at stoppe.</p>` : ''}`;
+}
+function statRegneark(){
+  const x = statTal(), dec = m => (m / 36e5).toFixed(2).replace('.', ','), c = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const l = [['Dato','Nummerplade','Bil','Ydelser','Medarbejder','Status','Booket via','Booket timer','Brugte timer'].join(';'), ...x.alle.slice().sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map(j => [jobDay(j), j.vehicles?.plate, j.vehicles?.make_model, (j.services || []).join(', '), j.worker_id ? wName(j.worker_id) : '', stOf(j.status)[1], j.source === 'app' ? 'Online' : 'Telefon', dec(j.minutes * 6e4), dec(sum((j.job_time || []).filter(l => !glemt(l)), netto))].map(c).join(';'))];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + l.join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = `statistik_${STAT.d.f}_til_${STAT.d.t}.csv`; document.body.append(a); a.click(); a.remove();
+}
+document.addEventListener('click', e => {
+  if (V !== 'stat') return; const b = e.target.closest?.('[data-sp]');
+  if (b){ if (b.dataset.sp === 'selv' && STAT.p !== 'selv') [STAT.f, STAT.t] = statPeriode(); STAT.p = b.dataset.sp; render(); return; }
+  if (e.target.id === 'stcsv' && STAT.d) statRegneark();
+});
+document.addEventListener('change', e => {
+  const k = {stfra:'f', sttil:'t', stw:'w', sts:'s'}[e.target.id]; if (!k) return;
+  STAT[k] = e.target.value; if (k === 'f' || k === 't') STAT.key = ''; render();
+});
 
 // ---------- Timer til løn ----------
 async function hours(){
