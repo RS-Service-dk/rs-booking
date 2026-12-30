@@ -15,7 +15,7 @@ Booking-app, kalender, arbejdskort og tidsstempling til Rs-Service.
 Supabase-projektet ligger i Europa. Al adgang styres af regler i databasen (Row Level Security):
 
 - **Kunder uden login** kan kun læse aktive ydelser og lukkedage, hente ledige tider (`booking_slots`) og oprette en booking (`create_booking`). De kan aldrig se kunder, biler eller andres bookinger.
-- **Værkstedet (fælles login)** kan se kalender og arbejdskort, skrive noter, tilføje dele, stemple tid og sætte status til *Bil modtaget*, *I gang* eller *Klar*.
+- **Værkstedet (fælles login)** kan se kalender og arbejdskort, skrive noter, stemple tid og sætte status til *Bil modtaget*, *I gang* eller *Klar*.
 - **Ejeren** kan alt: bekræfte bookinger, oprette og flytte opgaver, ændre ydelser, åbningstider og lukkedage, og se alles timer.
 
 ### Logins og pinkoder
@@ -92,3 +92,7 @@ Skærmtilstand (`?skaerm=1`, huskes i browseren): starter på Mekanikere, går t
 - Databasen krypterer selv med en offentlig PGP-nøgle. Den private nøgle ligger hos Dannie og Michael, ikke på Pi'en eller i repoet. Uden den kan kopierne ikke åbnes.
 - Opsætning på Pi'en: `curl -fO https://rs-service-dk.github.io/rs-booking/tools/backup.sh && bash backup.sh`. Fingeraftrykket skrives i `privat.backup.token_hash`, og den offentlige nøgle i `privat.backup.public_key`.
 - Gendannelse: se toppen af `tools/gendan.py`. Logins er ikke med og oprettes igen.
+
+## Dele på arbejdskortet (slået fra 30. dec. 2026)
+
+Feltet *Dele* er skjult, til AD Danmarks API er klar. Tabellen `job_parts` og al koden er der stadig. Slå til igen med `const DELE = true` i `apps/vaerksted/index.html`.

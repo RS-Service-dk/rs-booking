@@ -397,6 +397,8 @@ let OTHERCARS = {}, KQ = '', CUST = null;
 let ME = null, W = [], JOBS = new Map(), SVC = [], SHIFTS = [], TT = [], CLOSED = [], CLOSED_ALL = [], SET = {open_hours:{}, capacity:2, breaks:[]};
 let V = 'cal', sel = iso(new Date().getDay() % 6 ? new Date() : addD(monday(new Date()), 7)), wk = monday(new Date(sel + 'T12:00')), open = null, EMAIL = {};
 const boss = () => ME?.role === 'owner';
+// Dele på arbejdskortet er slået fra, til AD Danmarks API er klar. Sæt til true for at få feltet tilbage.
+const DELE = false, deleAf = j => DELE ? j.job_parts || [] : [];
 const JSEL = 'id,starts_at,minutes,status,worker_id,source,services,service_notes,km,customer_message,new_tires,tire_size,loan_car,mechanic_notes,is_test,customer_id,customers(name,phone,company),vehicles(id,plate,make_model,year,fuel),job_parts(id,name,qty,unit_price),job_time(id,worker_id,started_at,ended_at)';
 const wName = id => W.find(w => w.id === id)?.name || '?';
 const activeW = () => W.filter(w => w.active);
@@ -634,7 +636,7 @@ function quickView(j){
   const items = [...svcs(j).map(x => `<li>${esc(x)}</li>`),
     j.new_tires ? `<li class="hot">Nye dæk${j.tire_size ? ' · ' + esc(j.tire_size) : ''}</li>` : '',
     j.loan_car ? '<li class="hot">Kunden skal have lånebil</li>' : ''].join('');
-  const parts = j.job_parts || [];
+  const parts = deleAf(j);
   $('qvdlg').innerHTML = `<div class="top" style="margin-bottom:4px"><span class="plate">${esc(v.plate || '—')}</span><span class="car">${esc(v.make_model || '')}</span><span class="pill" style="--c:${s[2]}">${s[1]}</span></div>
     <p class="who" style="margin:4px 0 0">${hm(d)}–${hm(endOf(j))}${w ? ' · ' + esc(wName(w)) : ''}${j.km ? ` · ${Number(j.km).toLocaleString('da-DK')} km` : ''}</p>
     <h3 style="font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 0 0">Det skal laves</h3>
@@ -891,7 +893,7 @@ async function loadClosed(){
 function sheet(j){
   $('sheet').className = 'sheet kort';
   open = j.id; const s = stOf(j.status), v = j.vehicles || {}, c = j.customers || {}, d = new Date(j.starts_at);
-  const parts = j.job_parts || [], tot = parts.reduce((a, p) => a + p.qty * p.unit_price, 0), log = j.job_time || [];
+  const parts = deleAf(j), tot = parts.reduce((a, p) => a + p.qty * p.unit_price, 0), log = j.job_time || [];
   const sts = boss() ? ST.filter(x => x[0] !== 'annulleret') : ST.filter(x => MECH_ST.includes(x[0]) || x[0] === j.status);
   const canStamp = !['ny','annulleret','afsluttet'].includes(j.status) && j.worker_id;
   const wSel = id => `<select id="${id}"><option value="">Vælg mekaniker…</option>${W.filter(w => w.active || w.id === j.worker_id).map(w => `<option value="${w.id}" ${w.id === j.worker_id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>`;
@@ -924,11 +926,11 @@ function sheet(j){
    <div class="box"><h3>Tidsstempling · i alt ${dur(jobMs(j))} t</h3>
      ${canStamp ? `<button class="btn" id="tstart" style="width:100%">▶ Start tid – ${esc(wName(j.worker_id))}</button>` : `<p class="who" style="margin:0">${j.status === 'ny' ? 'Bookingen skal bekræftes, før der kan stemples tid.' : ['annulleret','afsluttet'].includes(j.status) ? 'Opgaven er afsluttet.' : 'Opgaven skal fordeles til en mekaniker, før der kan stemples tid.'}</p>`}
      ${log.length ? `<table class="parts" style="margin-top:10px">${log.map(l => { const s0 = new Date(l.started_at); return `<tr><td>${boss() ? `<select data-tw="${l.id}" aria-label="Hvem arbejdede" style="padding:4px 6px;min-height:0;width:auto">${W.filter(w => w.active || w.id === l.worker_id).map(w => `<option value="${w.id}" ${w.id === l.worker_id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>` : esc(wName(l.worker_id))}</td><td>${s0.getDate()}/${s0.getMonth()+1} ${hm(s0)}–${l.ended_at ? hm(l.ended_at) : 'nu'}</td><td class="n">${dur(ms(l.started_at, l.ended_at))}</td><td>${l.ended_at ? '' : `<button class="btn dark" data-stop="${l.worker_id}" style="padding:6px 12px;min-height:34px;font-size:12px">Stop</button>`}</td></tr>`; }).join('')}</table>` : ''}</div>
-   <div class="box"><h3>Dele</h3>
+   ${DELE ? `<div class="box"><h3>Dele</h3>
      ${parts.length ? `<table class="parts">${parts.map(p => `<tr><td>${esc(p.name)}</td><td class="n">${kr(p.qty)} stk</td><td class="n">${kr(p.qty * p.unit_price)} kr</td><td><button data-dp="${p.id}" aria-label="Fjern">✕</button></td></tr>`).join('')}<tr><td colspan="2"><b>I alt dele</b></td><td class="n"><b>${kr(tot)} kr</b></td><td></td></tr></table>` : '<p class="who" style="margin:0">Ingen dele endnu.</p>'}
-     <div class="addp"><input id="pn" placeholder="Del"><input id="pq" inputmode="decimal" placeholder="Antal" value="1"><input id="pp" inputmode="decimal" placeholder="Pris"><button class="btn dark" id="pa">Tilføj</button></div></div>
+     <div class="addp"><input id="pn" placeholder="Del"><input id="pq" inputmode="decimal" placeholder="Antal" value="1"><input id="pp" inputmode="decimal" placeholder="Pris"><button class="btn dark" id="pa">Tilføj</button></div></div>` : ''}
    ${boss() ? `<div class="row"><button class="btn" id="cp">Kopiér til AD Manager</button></div>
-   <p class="who" style="margin:0;text-align:center">Kopierer kunde, bil, opgave, noter, timer og dele som tekst til arbejdskortet i AD Manager.</p>
+   <p class="who" style="margin:0;text-align:center">Kopierer kunde, bil, opgave, noter${DELE ? ', timer og dele' : ' og timer'} som tekst til arbejdskortet i AD Manager.</p>
    ${j.status !== 'ny' ? '<button class="btn ghost" id="cancel">Annullér opgaven</button>' : ''}` : ''}
    </div></div>
   </div>`;
@@ -1172,7 +1174,7 @@ document.addEventListener('click', async e => {
     if (t.id === 'pa'){ const n = $('pn').value.trim(), qty = num($('pq').value), pr = num($('pp').value);
       if (!n || !(qty > 0) || !(pr >= 0)){ toast('Udfyld del, antal og pris'); return; }
       await api('POST', '/job_parts', {job_id:open, name:n, qty, unit_price:pr}, 'return=minimal'); await refresh(); return; }
-    if (t.id === 'cp'){ const j = cur(), v = j.vehicles || {}, c = j.customers || {}, parts = j.job_parts || [], m = EMAIL[j.customer_id];
+    if (t.id === 'cp'){ const j = cur(), v = j.vehicles || {}, c = j.customers || {}, parts = deleAf(j), m = EMAIL[j.customer_id];
       const tot = parts.reduce((a, p) => a + p.qty * p.unit_price, 0);
       const txt = [`Kunde: ${c.name}${c.phone ? ', tlf. ' + c.phone : ''}${m ? ', ' + m : ''}`, `Bil: ${v.plate || ''}${v.make_model ? ' – ' + v.make_model : ''}${v.year ? ' (' + v.year + ')' : ''}${j.km ? ', ' + j.km + ' km' : ''}`,
         `Opgave: ${svcs(j).join(', ')}${j.new_tires ? ' · Nye dæk' + (j.tire_size ? ' ' + j.tire_size : '') : ''}`, j.customer_message ? `Kundens besked: ${j.customer_message}` : '',
@@ -1419,7 +1421,7 @@ setInterval(() => {
 <div class="ver" id="ver"></div>
 <script>
 {
-const APP_V = '54', APP_D = '2026-12-30 15:23';
+const APP_V = '55', APP_D = '2026-12-30 15:32';
 const el = document.getElementById('ver');
 const MON = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const d = APP_D ? new Date(APP_D.replace(' ', 'T')) : null;
